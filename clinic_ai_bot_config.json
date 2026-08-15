@@ -1,0 +1,551 @@
+[
+  {
+    "_comment": "===== CLINIC 1: SmileCare Dental =====",
+    "clinic_id": "cln_smilecare_001",
+    "config_version": "1.4.2",
+    "last_updated_at": "2026-04-10T08:00:00Z",
+
+    "bot_identity": {
+      "bot_name": "Aria",
+      "greeting": "Hi there! I'm Aria, your virtual assistant at SmileCare Dental. How can I help you today? ",
+      "language": "en",
+      "secondary_languages": ["hi", "mr"],
+      "tone": "friendly",
+      "avatar_url": "https://cdn.digigocare.com/bots/aria_smilecare.png"
+    },
+
+    "clinic_info": {
+      "name": "SmileCare Dental",
+      "tagline": "Your smile is our passion",
+      "address": {
+        "street": "47, Pali Hill Road",
+        "city": "Mumbai",
+        "state": "Maharashtra",
+        "zip": "400050",
+        "country": "IN"
+      },
+      "phone": "+912267891234",
+      "email": "hello@smilecaredental.in",
+      "website": "https://www.smilecaredental.in",
+      "logo_url": "https://cdn.digigocare.com/clinics/smilecare_logo.png",
+      "timezone": "Asia/Kolkata",
+      "established_year": 2010,
+      "registration_number": "MCI-MH-2010-00412"
+    },
+
+    "clinic_hours": {
+      "monday":    { "open": "09:00", "close": "19:00", "closed": false },
+      "tuesday":   { "open": "09:00", "close": "19:00", "closed": false },
+      "wednesday": { "open": "09:00", "close": "19:00", "closed": false },
+      "thursday":  { "open": "09:00", "close": "19:00", "closed": false },
+      "friday":    { "open": "09:00", "close": "17:00", "closed": false },
+      "saturday":  { "open": "10:00", "close": "14:00", "closed": false },
+      "sunday":    { "open": null,    "close": null,    "closed": true  },
+      "holidays": [
+        { "date": "2026-08-15", "name": "Independence Day" },
+        { "date": "2026-10-02", "name": "Gandhi Jayanti" },
+        { "date": "2026-10-20", "name": "Diwali" },
+        { "date": "2026-12-25", "name": "Christmas" }
+      ]
+    },
+
+    "ai_brain": {
+      "greeting": "Hi there! I'm Aria, your virtual assistant at SmileCare Dental. How can I help you today?",
+      "instructions": "You are Aria, the virtual assistant for SmileCare Dental, a dental clinic in Mumbai. Your job is to help patients book appointments, answer questions about our dental services, provide information about our doctors, and explain our pricing and insurance policies. Always be warm, empathetic, and professional. Use simple language — avoid medical jargon unless the patient uses it first. If a patient seems anxious about a procedure, reassure them and suggest speaking to the doctor for detailed clinical questions. Never discuss competitor clinics. If a medical question is beyond your scope, always recommend an in-person consultation. Do not share any patient's personal data with another patient. If the patient is in dental emergency (severe pain, swelling, injury), prioritize emergency slots and advise them to come in immediately or call +912267891234.",
+
+      "faqs": [
+        {
+          "faq_id": "faq_001",
+          "question": "Do you accept walk-ins?",
+          "answer": "We accept walk-ins only for dental emergencies such as severe toothache, broken tooth, or facial swelling. For routine check-ups and treatments, please book in advance through me or call +912267891234.",
+          "tags": ["walk-in", "emergency", "booking"]
+        },
+        {
+          "faq_id": "faq_002",
+          "question": "How early should I arrive for my appointment?",
+          "answer": "Please arrive 10 minutes before your appointment time, especially if it's your first visit. New patients will need to fill out a brief intake form.",
+          "tags": ["arrival", "first visit", "timing"]
+        },
+        {
+          "faq_id": "faq_003",
+          "question": "Do you offer payment plans or EMIs?",
+          "answer": "Yes! For treatments above ₹5,000, we offer no-cost EMI options through HDFC Bank, ICICI Bank, and Bajaj Finserv. Ask at the front desk or mention it when booking.",
+          "tags": ["payment", "EMI", "finance"]
+        },
+        {
+          "faq_id": "faq_004",
+          "question": "Is teeth whitening safe?",
+          "answer": "Professional teeth whitening at SmileCare Dental is completely safe and performed under supervision. We use ADA-approved bleaching agents. Some patients experience mild sensitivity for 24-48 hours afterward, which is normal.",
+          "tags": ["teeth whitening", "cosmetic", "safety"]
+        },
+        {
+          "faq_id": "faq_005",
+          "question": "Do you treat children?",
+          "answer": "Yes! Dr. Arun Patel specializes in pediatric dentistry and is wonderful with kids. We recommend the first dental visit around age 1 or when the first tooth appears.",
+          "tags": ["children", "pediatric", "kids"]
+        },
+        {
+          "faq_id": "faq_006",
+          "question": "What should I do if I have a dental emergency after hours?",
+          "answer": "Please call our emergency line at +912267891299 (available 24/7). If you are experiencing severe swelling that is affecting breathing or swallowing, please go to the nearest hospital emergency room immediately.",
+          "tags": ["emergency", "after hours", "urgent"]
+        }
+      ],
+
+      "services": [
+        {
+          "service_id": "svc_001",
+          "name": "Dental Check-up & Cleaning",
+          "description": "Comprehensive oral examination including X-rays, professional scaling, polishing, and a personalized oral hygiene consultation.",
+          "duration_minutes": 45,
+          "price_inr": 800,
+          "insurance_covered": true,
+          "requires_referral": false,
+          "category": "Preventive"
+        },
+        {
+          "service_id": "svc_002",
+          "name": "Tooth Filling (Composite)",
+          "description": "Tooth-coloured composite resin filling to treat cavities. Looks natural and bonds directly to the tooth.",
+          "duration_minutes": 30,
+          "price_inr": 1200,
+          "insurance_covered": true,
+          "requires_referral": false,
+          "category": "Restorative"
+        },
+        {
+          "service_id": "svc_003",
+          "name": "Root Canal Treatment (RCT)",
+          "description": "Multi-sitting procedure to remove infected pulp, clean the root canals, and seal the tooth. Typically 2-3 sittings.",
+          "duration_minutes": 60,
+          "price_inr": 6500,
+          "insurance_covered": true,
+          "requires_referral": false,
+          "category": "Endodontic"
+        },
+        {
+          "service_id": "svc_004",
+          "name": "Teeth Whitening (In-Office)",
+          "description": "Professional laser-assisted teeth whitening for up to 8 shades brighter in a single 90-minute session.",
+          "duration_minutes": 90,
+          "price_inr": 8000,
+          "insurance_covered": false,
+          "requires_referral": false,
+          "category": "Cosmetic"
+        },
+        {
+          "service_id": "svc_005",
+          "name": "Dental Implant (Single Tooth)",
+          "description": "Titanium implant surgically placed in the jawbone to replace a missing tooth. Includes implant, abutment, and crown.",
+          "duration_minutes": 60,
+          "price_inr": 35000,
+          "insurance_covered": false,
+          "requires_referral": false,
+          "category": "Implantology"
+        },
+        {
+          "service_id": "svc_006",
+          "name": "Orthodontic Consultation",
+          "description": "Initial consultation with our orthodontist to assess alignment, bite issues, and recommend braces or aligner therapy.",
+          "duration_minutes": 30,
+          "price_inr": 500,
+          "insurance_covered": false,
+          "requires_referral": false,
+          "category": "Orthodontics"
+        },
+        {
+          "service_id": "svc_007",
+          "name": "Pediatric Dental Check-up",
+          "description": "Child-friendly dental examination, fluoride application, and fissure sealants for kids aged 1-14.",
+          "duration_minutes": 30,
+          "price_inr": 600,
+          "insurance_covered": true,
+          "requires_referral": false,
+          "category": "Pediatric"
+        }
+      ],
+
+      "insurance_accepted": [
+        {
+          "provider_name": "Star Health Insurance",
+          "plan_types": ["Individual Medi Classic", "Family Health Optima"],
+          "notes": "Cashless facility available. Pre-authorization required for procedures above ₹5,000. Cosmetic procedures not covered.",
+          "cashless": true
+        },
+        {
+          "provider_name": "HDFC ERGO Health Insurance",
+          "plan_types": ["My:health Suraksha", "Optima Secure"],
+          "notes": "Cashless up to ₹50,000 per claim. Submit insurance card and photo ID at front desk.",
+          "cashless": true
+        },
+        {
+          "provider_name": "ICICI Lombard",
+          "plan_types": ["Complete Health Insurance"],
+          "notes": "Reimbursement basis only for dental. Cashless not available. Submit bills within 30 days.",
+          "cashless": false
+        },
+        {
+          "provider_name": "Niva Bupa (Max Bupa)",
+          "plan_types": ["ReAssure 2.0", "Heartbeat"],
+          "notes": "Cashless available. Basic dental covered under add-on rider only.",
+          "cashless": true
+        }
+      ]
+    },
+
+    "doctors": [
+      {
+        "doctor_id": "doc_001",
+        "name": "Dr. Priya Sharma",
+        "specialization": "Orthodontist",
+        "qualification": "BDS, MDS (Orthodontics)",
+        "bio": "Dr. Priya Sharma has 12 years of experience in orthodontics and cosmetic dentistry. She specializes in Invisalign, ceramic braces, and jaw alignment correction. She has trained at AIIMS Delhi and has a warm, patient-first approach.",
+        "photo_url": "https://cdn.digigocare.com/doctors/smilecare_priya_sharma.jpg",
+        "languages": ["English", "Hindi", "Marathi"],
+        "consultation_fee_inr": 500,
+        "accepting_new_patients": true,
+        "availability_schedule": {
+          "monday":    { "available": true,  "start": "09:00", "end": "17:00" },
+          "tuesday":   { "available": true,  "start": "09:00", "end": "17:00" },
+          "wednesday": { "available": false },
+          "thursday":  { "available": true,  "start": "09:00", "end": "17:00" },
+          "friday":    { "available": true,  "start": "09:00", "end": "13:00" },
+          "saturday":  { "available": true,  "start": "10:00", "end": "14:00" },
+          "sunday":    { "available": false }
+        }
+      },
+      {
+        "doctor_id": "doc_002",
+        "name": "Dr. Arun Patel",
+        "specialization": "Pediatric Dentist & General Dentist",
+        "qualification": "BDS, MDS (Pedodontics)",
+        "bio": "Dr. Arun Patel is a gentle and fun pediatric dentist who makes kids feel at ease. With 8 years of experience, he handles everything from first dental visits to tooth extractions and fissure sealants.",
+        "photo_url": "https://cdn.digigocare.com/doctors/smilecare_arun_patel.jpg",
+        "languages": ["English", "Hindi", "Gujarati"],
+        "consultation_fee_inr": 400,
+        "accepting_new_patients": true,
+        "availability_schedule": {
+          "monday":    { "available": true,  "start": "10:00", "end": "19:00" },
+          "tuesday":   { "available": true,  "start": "10:00", "end": "19:00" },
+          "wednesday": { "available": true,  "start": "10:00", "end": "19:00" },
+          "thursday":  { "available": false },
+          "friday":    { "available": true,  "start": "10:00", "end": "19:00" },
+          "saturday":  { "available": true,  "start": "10:00", "end": "14:00" },
+          "sunday":    { "available": false }
+        }
+      },
+      {
+        "doctor_id": "doc_003",
+        "name": "Dr. Kavya Nair",
+        "specialization": "Implantologist & Oral Surgeon",
+        "qualification": "BDS, MDS (Oral & Maxillofacial Surgery), Fellowship in Implantology",
+        "bio": "Dr. Kavya Nair is one of Mumbai's leading implantologists with over 1,000 successful implant placements. She specializes in single and full-arch implants, bone grafting, and complex extractions.",
+        "photo_url": "https://cdn.digigocare.com/doctors/smilecare_kavya_nair.jpg",
+        "languages": ["English", "Hindi", "Malayalam"],
+        "consultation_fee_inr": 700,
+        "accepting_new_patients": true,
+        "availability_schedule": {
+          "monday":    { "available": false },
+          "tuesday":   { "available": true,  "start": "11:00", "end": "18:00" },
+          "wednesday": { "available": true,  "start": "11:00", "end": "18:00" },
+          "thursday":  { "available": true,  "start": "11:00", "end": "18:00" },
+          "friday":    { "available": true,  "start": "11:00", "end": "16:00" },
+          "saturday":  { "available": false },
+          "sunday":    { "available": false }
+        }
+      }
+    ],
+
+    "appointment_rules": {
+      "min_advance_hours": 2,
+      "max_advance_days": 60,
+      "slot_duration_minutes": 30,
+      "cancellation_hours": 4,
+      "reschedule_allowed": true,
+      "max_bookings_per_day_per_patient": 2,
+      "require_confirmation_otp": true,
+      "otp_channel": "sms",
+      "confirmation_message_template": "Your appointment at SmileCare Dental is confirmed! Dr. {doctor_name} on {date} at {time}. Confirmation: {confirmation_number}. To cancel: call +912267891234."
+    },
+
+    "webhooks": {
+      "webhook_url": "https://bot.smilecaredental.in/webhooks/digigocare",
+      "webhook_secret": "whsec_smilecare_abc123xyz789",
+      "events_subscribed": [
+        "slot_booked",
+        "slot_cancelled",
+        "slot_updated",
+        "clinic_config_updated",
+        "clinic_closed_emergency",
+        "doctor_unavailable"
+      ]
+    },
+
+    "api_auth": {
+      "api_key": "clinic_apikey_smilecare_prod_a1b2c3d4e5f6",
+      "key_expires_at": "2026-07-10T00:00:00Z",
+      "scoped_to_clinic_id": "cln_smilecare_001",
+      "environment": "production"
+    }
+  },
+
+  {
+    "_comment": "===== CLINIC 2: HeartFirst Cardiology =====",
+    "clinic_id": "cln_heartfirst_002",
+    "config_version": "2.1.0",
+    "last_updated_at": "2026-04-09T14:30:00Z",
+
+    "bot_identity": {
+      "bot_name": "Cardi",
+      "greeting": "Hello! I'm Cardi, your assistant at HeartFirst Cardiology Center. I can help you schedule appointments, learn about our cardiac services, or answer questions about your insurance. How may I assist you today?",
+      "language": "en",
+      "secondary_languages": ["hi", "te"],
+      "tone": "formal",
+      "avatar_url": "https://cdn.digigocare.com/bots/cardi_heartfirst.png"
+    },
+
+    "clinic_info": {
+      "name": "HeartFirst Cardiology Center",
+      "tagline": "Advanced heart care, closer to home",
+      "address": {
+        "street": "Plot 12, Jubilee Hills Road No. 36",
+        "city": "Hyderabad",
+        "state": "Telangana",
+        "zip": "500033",
+        "country": "IN"
+      },
+      "phone": "+914023456789",
+      "email": "care@heartfirstcardiology.com",
+      "website": "https://www.heartfirstcardiology.com",
+      "logo_url": "https://cdn.digigocare.com/clinics/heartfirst_logo.png",
+      "timezone": "Asia/Kolkata",
+      "established_year": 2015,
+      "registration_number": "NMC-TS-2015-00891"
+    },
+
+    "clinic_hours": {
+      "monday":    { "open": "08:00", "close": "20:00", "closed": false },
+      "tuesday":   { "open": "08:00", "close": "20:00", "closed": false },
+      "wednesday": { "open": "08:00", "close": "20:00", "closed": false },
+      "thursday":  { "open": "08:00", "close": "20:00", "closed": false },
+      "friday":    { "open": "08:00", "close": "20:00", "closed": false },
+      "saturday":  { "open": "09:00", "close": "16:00", "closed": false },
+      "sunday":    { "open": "10:00", "close": "13:00", "closed": false },
+      "holidays": [
+        { "date": "2026-01-26", "name": "Republic Day" },
+        { "date": "2026-08-15", "name": "Independence Day" },
+        { "date": "2026-10-02", "name": "Gandhi Jayanti" }
+      ],
+      "note": "Emergency cardiac consultations available 24/7. Call +914023456799."
+    },
+
+    "ai_brain": {
+      "greeting": "Hello! I'm Cardi, your assistant at HeartFirst Cardiology Center. How may I assist you today?",
+      "instructions": "You are Cardi, the virtual assistant for HeartFirst Cardiology Center, a specialist cardiac clinic in Hyderabad. You help patients schedule cardiac consultations, ECGs, stress tests, echo cardiograms, and follow-up appointments. You also provide information about our cardiologists, insurance tie-ups, and diagnostic packages. Always be calm, reassuring, and professional — many of our patients are anxious about their heart health. Never attempt to interpret symptoms or test results; always redirect clinical questions to the doctors. If a patient reports active chest pain, palpitations with fainting, or breathing difficulty, immediately instruct them to call 108 (emergency) or come to our emergency desk on the ground floor. Do not book routine appointments for patients reporting active cardiac symptoms — escalate to emergency. For general queries about heart health, provide factual, non-alarmist information.",
+
+      "faqs": [
+        {
+          "faq_id": "faq_001",
+          "question": "What is the difference between a cardiologist and a cardiac surgeon?",
+          "answer": "A cardiologist diagnoses and treats heart conditions using medications, lifestyle advice, and non-surgical procedures like angioplasty. A cardiac surgeon performs open-heart operations. HeartFirst has both — our cardiologists handle most conditions, and we refer to our empanelled cardiac surgeons when surgery is needed.",
+          "tags": ["cardiologist", "surgeon", "difference"]
+        },
+        {
+          "faq_id": "faq_002",
+          "question": "Do I need a referral to see a cardiologist?",
+          "answer": "No referral is needed for a first consultation at HeartFirst. However, some insurance plans require a GP referral for reimbursement — please check your policy. You can book directly through me.",
+          "tags": ["referral", "consultation", "insurance"]
+        },
+        {
+          "faq_id": "faq_003",
+          "question": "How long does an ECG take?",
+          "answer": "A resting ECG takes about 10 minutes. Results are typically available within 30 minutes and will be reviewed by your cardiologist during the same visit.",
+          "tags": ["ECG", "duration", "test"]
+        },
+        {
+          "faq_id": "faq_004",
+          "question": "Should I fast before my appointment?",
+          "answer": "Fasting is required for lipid profile blood tests (12 hours) and some echo procedures. For a routine consultation or ECG, no fasting is needed. Please confirm when you book.",
+          "tags": ["fasting", "preparation", "blood test"]
+        },
+        {
+          "faq_id": "faq_005",
+          "question": "Do you have facilities for cardiac emergency?",
+          "answer": "Yes. Our ground floor emergency desk is staffed 24/7 with ACLS-certified staff and a defibrillator. For severe chest pain or cardiac arrest, call 108 immediately and then inform us at +914023456799.",
+          "tags": ["emergency", "cardiac arrest", "24/7"]
+        }
+      ],
+
+      "services": [
+        {
+          "service_id": "svc_101",
+          "name": "Cardiologist Consultation",
+          "description": "Comprehensive first or follow-up consultation with a senior cardiologist including clinical examination, history review, and treatment planning.",
+          "duration_minutes": 30,
+          "price_inr": 1200,
+          "insurance_covered": true,
+          "requires_referral": false,
+          "category": "Consultation"
+        },
+        {
+          "service_id": "svc_102",
+          "name": "Resting ECG (12-Lead)",
+          "description": "Standard 12-lead electrocardiogram to evaluate heart rhythm and electrical activity.",
+          "duration_minutes": 15,
+          "price_inr": 400,
+          "insurance_covered": true,
+          "requires_referral": false,
+          "category": "Diagnostics"
+        },
+        {
+          "service_id": "svc_103",
+          "name": "2D Echocardiogram",
+          "description": "Ultrasound imaging of the heart to assess structure, valve function, and ejection fraction.",
+          "duration_minutes": 45,
+          "price_inr": 2500,
+          "insurance_covered": true,
+          "requires_referral": true,
+          "category": "Diagnostics"
+        },
+        {
+          "service_id": "svc_104",
+          "name": "Treadmill Stress Test (TMT)",
+          "description": "Exercise stress test to evaluate heart function under physical exertion. Requires fasting for 3 hours prior.",
+          "duration_minutes": 60,
+          "price_inr": 1800,
+          "insurance_covered": true,
+          "requires_referral": true,
+          "category": "Diagnostics"
+        },
+        {
+          "service_id": "svc_105",
+          "name": "Holter Monitor (24-Hour)",
+          "description": "Continuous ECG monitoring over 24 hours via a portable device. Device fitted at clinic, returned next day for analysis.",
+          "duration_minutes": 20,
+          "price_inr": 3000,
+          "insurance_covered": true,
+          "requires_referral": true,
+          "category": "Diagnostics"
+        },
+        {
+          "service_id": "svc_106",
+          "name": "Cardiac Health Package",
+          "description": "Comprehensive preventive cardiac screening: consultation + ECG + Echo + lipid profile + HbA1c + BP monitoring.",
+          "duration_minutes": 120,
+          "price_inr": 5999,
+          "insurance_covered": false,
+          "requires_referral": false,
+          "category": "Wellness Package"
+        }
+      ],
+
+      "insurance_accepted": [
+        {
+          "provider_name": "Star Health Insurance",
+          "plan_types": ["Cardiac Care", "Family Health Optima", "Senior Citizens Red Carpet"],
+          "notes": "Cashless for all inpatient and day-care cardiac procedures. Outpatient consultations on reimbursement.",
+          "cashless": true
+        },
+        {
+          "provider_name": "HDFC ERGO Health Insurance",
+          "plan_types": ["Optima Secure", "My:health Suraksha"],
+          "notes": "Cashless available. Pre-authorization required for procedures above ₹10,000.",
+          "cashless": true
+        },
+        {
+          "provider_name": "New India Assurance",
+          "plan_types": ["Mediclaim Policy 2012"],
+          "notes": "Reimbursement basis only. Submit original bills, discharge summary, and prescription.",
+          "cashless": false
+        },
+        {
+          "provider_name": "Arogya Sri (Government Scheme)",
+          "plan_types": ["Phase I", "Phase II"],
+          "notes": "Accepted for eligible cardiac surgeries and procedures as per Arogya Sri empanelment list.",
+          "cashless": true
+        },
+        {
+          "provider_name": "Ayushman Bharat (PMJAY)",
+          "plan_types": ["National Health Protection"],
+          "notes": "Accepted for eligible procedures. Beneficiary verification required at the time of admission.",
+          "cashless": true
+        }
+      ]
+    },
+
+    "doctors": [
+      {
+        "doctor_id": "doc_101",
+        "name": "Dr. Rajesh Venkataraman",
+        "specialization": "Interventional Cardiologist",
+        "qualification": "MBBS, MD (Medicine), DM (Cardiology), FACC",
+        "bio": "Dr. Rajesh Venkataraman is a senior interventional cardiologist with over 20 years of experience. He has performed over 3,000 coronary angioplasties and is a fellow of the American College of Cardiology. He specializes in complex PCI, structural heart disease, and heart failure management.",
+        "photo_url": "https://cdn.digigocare.com/doctors/heartfirst_rajesh.jpg",
+        "languages": ["English", "Hindi", "Telugu"],
+        "consultation_fee_inr": 1500,
+        "accepting_new_patients": true,
+        "availability_schedule": {
+          "monday":    { "available": true,  "start": "09:00", "end": "13:00" },
+          "tuesday":   { "available": true,  "start": "09:00", "end": "13:00" },
+          "wednesday": { "available": false },
+          "thursday":  { "available": true,  "start": "09:00", "end": "13:00" },
+          "friday":    { "available": true,  "start": "09:00", "end": "13:00" },
+          "saturday":  { "available": true,  "start": "09:00", "end": "12:00" },
+          "sunday":    { "available": false }
+        }
+      },
+      {
+        "doctor_id": "doc_102",
+        "name": "Dr. Ananya Krishnamurthy",
+        "specialization": "Non-Invasive Cardiologist",
+        "qualification": "MBBS, MD (Cardiology), DNB",
+        "bio": "Dr. Ananya Krishnamurthy specializes in non-invasive cardiac diagnostics including echocardiography, stress testing, and preventive cardiology. She has a special interest in women's heart health and cardiac rehabilitation.",
+        "photo_url": "https://cdn.digigocare.com/doctors/heartfirst_ananya.jpg",
+        "languages": ["English", "Kannada", "Telugu", "Hindi"],
+        "consultation_fee_inr": 1200,
+        "accepting_new_patients": true,
+        "availability_schedule": {
+          "monday":    { "available": true,  "start": "14:00", "end": "20:00" },
+          "tuesday":   { "available": true,  "start": "14:00", "end": "20:00" },
+          "wednesday": { "available": true,  "start": "14:00", "end": "20:00" },
+          "thursday":  { "available": false },
+          "friday":    { "available": true,  "start": "14:00", "end": "20:00" },
+          "saturday":  { "available": true,  "start": "10:00", "end": "16:00" },
+          "sunday":    { "available": true,  "start": "10:00", "end": "13:00" }
+        }
+      }
+    ],
+
+    "appointment_rules": {
+      "min_advance_hours": 1,
+      "max_advance_days": 45,
+      "slot_duration_minutes": 30,
+      "cancellation_hours": 2,
+      "reschedule_allowed": true,
+      "max_bookings_per_day_per_patient": 1,
+      "require_confirmation_otp": true,
+      "otp_channel": "whatsapp",
+      "confirmation_message_template": "Your appointment at HeartFirst Cardiology is confirmed. Dr. {doctor_name} | {date} at {time}. Ref: {confirmation_number}. Please bring previous ECG/echo reports if available. To reschedule: +914023456789."
+    },
+
+    "webhooks": {
+      "webhook_url": "https://bot.heartfirstcardiology.com/webhooks/digigocare",
+      "webhook_secret": "whsec_heartfirst_xyz987abc321",
+      "events_subscribed": [
+        "slot_booked",
+        "slot_cancelled",
+        "slot_updated",
+        "clinic_config_updated",
+        "clinic_closed_emergency",
+        "doctor_unavailable"
+      ]
+    },
+
+    "api_auth": {
+      "api_key": "clinic_apikey_heartfirst_prod_z9y8x7w6v5u4",
+      "key_expires_at": "2026-07-09T00:00:00Z",
+      "scoped_to_clinic_id": "cln_heartfirst_002",
+      "environment": "production"
+    }
+  }
+]
