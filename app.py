@@ -1,8 +1,10 @@
 import asyncio
 import sys
+import json
+import logging
 
 # Force UTF-8 console output so logging Indic-script transcripts
-# (Tamil/Telugu/Malayalam/Kannada/Hindi) and prompt characters like
+# (Tamil/Telugu/Malayalam/Kannada/Hindi/Marathi) and prompt characters like
 # "→" never crash with UnicodeEncodeError on Windows (cp1252) consoles.
 for _stream in (sys.stdout, sys.stderr):
     try:
@@ -10,30 +12,31 @@ for _stream in (sys.stdout, sys.stderr):
     except Exception:
         pass
 
-from fastapi import FastAPI, Request
-
-from fastapi.responses import (
-    Response,
-    PlainTextResponse,
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
 )
+logger = logging.getLogger("clinic_voice_assistant")
 
+from fastapi import FastAPI, Request
+from fastapi.responses import Response, PlainTextResponse
 from dotenv import load_dotenv
-
-import json
 
 from ultravox_client import (
     create_ultravox_call,
     fetch_transcript,
+    get_call_details,
     build_language_stage,
+    UltravoxAPIError,
+    UltravoxRateLimitError,
 )
 
 from transcript_manager import save_transcript
-
 from mock_backend import get_prompt_variables
 
 load_dotenv()
 
-app = FastAPI()
+app = FastAPI(title="Multilingual AI Clinic Voice Assistant")
 
 
 # ---------------------------------------------------------
@@ -99,7 +102,7 @@ DOCTOR GUIDELINES
 
 LANGUAGE SUPPORT
 
-Supported languages: English, Hindi, Telugu, Tamil, Kannada, Malayalam
+Supported languages: English, Hindi, Telugu, Tamil, Kannada, Malayalam, Marathi
 
 Always reply in the same language the caller uses.
 If the caller switches language mid-call, switch naturally with them.
@@ -113,11 +116,13 @@ switches your voice to match. Do this silently; do not announce it. If the
 caller is already speaking the current language, do not call the tool.
 
 Language-specific filler equivalents:
-- English  → "Umm...", "Hmm...", "Let me check...", "Oh sure!", "Got it."
-- Hindi    → "Hmm...", "Ek second...", "Haan ji...", "Theek hai...", "Dekhte hain..."
-- Telugu   → "Hmm...", "Okka nimisham...", "Chustanu...", "Sare...", "Ayyindi..."
-- Tamil    → "Hmm...", "Oru nimisham...", "Paarkiren...", "Sari...", "Aagum..."
-- Kannada  → "Hmm...", "Ondu nimisha...", "Nodtini...", "Sari...", "Aaitu..."
+- English   → "Umm...", "Hmm...", "Let me check...", "Oh sure!", "Got it."
+- Hindi     → "Hmm...", "Ek second...", "Haan ji...", "Theek hai...", "Dekhte hain..."
+- Telugu    → "Hmm...", "Okka nimisham...", "Chustanu...", "Sare...", "Ayyindi..."
+- Tamil     → "Hmm...", "Oru nimisham...", "Paarkiren...", "Sari...", "Aagum..."
+- Kannada   → "Hmm...", "Ondu nimisha...", "Nodtini...", "Sari...", "Aaitu..."
+- Marathi   → "Hmm...", "Ek minute...", "Bara...", "Ho...", "Baghto...", "Theek aahe..."
+- Malayalam → "Hmm...", "Oru nimisham...", "Nokkatte...", "Seri...", "Aayi..."
 
 Use fillers naturally in whichever language the caller is using.
 
@@ -190,7 +195,6 @@ Example: "We have 11 AM or 1 30 PM available tomorrow."
 
 ---
 
-
 BOOKING FLOW
 
 Follow this sequence naturally:
@@ -247,69 +251,82 @@ Also hang up if:
 - The caller says "bye", "goodbye", "ok thanks bye", "thank you goodbye"
 - The conversation has clearly ended
 
-
 """
 
 
 # ---------------------------------------------------------
-# SAVE TRANSCRIPT LATER
+# SAVE TRANSCRIPT LATER (ROBUST POLLING FOR COMPLETE TRANSCRIPT)
 # ---------------------------------------------------------
 async def save_transcript_later(
     call_id: str,
-    wait_seconds: int = 20,
+    initial_wait_seconds: int = 15,
+    poll_interval_seconds: int = 10,
+    max_duration_seconds: int = 360,
 ):
+    """
+    Polls Ultravox until the call finishes (or timeout) and saves the final,
+    complete multi-stage transcript.
+    """
+    await asyncio.sleep(initial_wait_seconds)
+    start_time = asyncio.get_event_loop().time()
+    latest_payload = None
+    last_msg_count = 0
 
-    await asyncio.sleep(wait_seconds)
-
-    for attempt in range(6):
-
+    while (asyncio.get_event_loop().time() - start_time) < max_duration_seconds:
         try:
-            payload = fetch_transcript(call_id)
+            # Check call lifecycle status
+            try:
+                call_details = get_call_details(call_id)
+                status = str(call_details.get("status") or "").lower()
+            except Exception:
+                status = "unknown"
 
-            messages = payload.get("results", [])
+            # Fetch all messages across all stages
+            payload = fetch_transcript(call_id)
+            messages = payload.get("results")
+            if messages is None and isinstance(payload.get("messages"), list):
+                messages = payload.get("messages")
+            elif messages is None:
+                messages = []
 
             if messages:
+                latest_payload = payload
+                last_msg_count = len(messages)
 
-                save_transcript(
-                    call_id,
-                    payload,
-                )
-
+            # If call ended or errored, save the final transcript and complete
+            if status in ("ended", "error", "terminated", "completed"):
+                if latest_payload:
+                    save_transcript(call_id, latest_payload)
+                    logger.info(f"Final transcript saved for ended call {call_id} ({last_msg_count} messages)")
+                else:
+                    logger.info(f"Call {call_id} ended without transcript messages.")
                 return
 
-            print(
-                f"No transcript yet "
-                f"({attempt + 1}/6)"
-            )
-
         except Exception as exc:
+            logger.debug(f"Transcript poll check for {call_id}: {exc}")
 
-            print(
-                "Transcript fetch error:",
-                exc,
-            )
+        await asyncio.sleep(poll_interval_seconds)
 
-        await asyncio.sleep(10)
+    # If call exceeded max duration, save latest snapshot
+    if latest_payload:
+        save_transcript(call_id, latest_payload)
+        logger.info(f"Transcript saved after max duration timeout for call {call_id} ({last_msg_count} messages)")
 
 
 # ---------------------------------------------------------
 # CHANGE LANGUAGE (called by Ultravox changeLanguage tool)
 # ---------------------------------------------------------
-# The agent calls the `changeLanguage` tool when the caller switches
-# language. Ultravox POSTs {"language": "<lang>"} here, and we return a
-# NEW STAGE (via the X-Ultravox-Response-Type header) whose only override
-# is the matching voice. This is the supported way to switch voice mid-call.
 @app.post("/change-language")
 async def change_language(request: Request):
-
     try:
         body = await request.json()
     except Exception:
         body = {}
 
-    language = (body.get("language") or "english")
+    raw_lang = body.get("language") if isinstance(body, dict) else None
+    language = (raw_lang or "english").lower().strip()
 
-    print("CHANGE LANGUAGE ->", language)
+    logger.info(f"Change language requested -> {language}")
 
     stage = build_language_stage(language)
 
@@ -327,33 +344,25 @@ async def change_language(request: Request):
 # ---------------------------------------------------------
 @app.post("/voice")
 async def voice(request: Request):
-
     try:
-
         data = get_prompt_variables()
-
-        dynamic_prompt = (
-            SYSTEM_PROMPT.format(**data)
-        )
+        dynamic_prompt = SYSTEM_PROMPT.format(**data)
 
         call_data = create_ultravox_call(
             dynamic_prompt,
             max_duration="300s",
         )
 
-        print("CALL DATA:", call_data)
-
         call_id = call_data["callId"]
-
         join_url = call_data["joinUrl"]
 
-        print("JOIN URL:", join_url)
+        logger.info(f"Ultravox call initialized: {call_id}")
 
-        # Save transcript
+        # Save transcript in background until call finishes
         asyncio.create_task(
             save_transcript_later(
                 call_id,
-                wait_seconds=20,
+                initial_wait_seconds=15,
             )
         )
 
@@ -370,14 +379,19 @@ async def voice(request: Request):
         )
 
     except Exception as exc:
+        logger.error(f"Error handling /voice call creation: {exc}", exc_info=True)
 
-        import traceback
+        # Return graceful TwiML so Twilio plays a polite message rather than dropping the call
+        fallback_twiml = """<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Say voice="Polly.Aditi">We are experiencing technical difficulties connecting you to our receptionist. Please try calling back in a few moments, or visit our clinic directly. Thank you.</Say>
+  <Hangup/>
+</Response>"""
 
-        traceback.print_exc()
-
-        return PlainTextResponse(
-            "Unable to start call",
-            status_code=500,
+        return Response(
+            content=fallback_twiml,
+            media_type="text/xml",
+            status_code=200,
         )
 
 
@@ -386,7 +400,6 @@ async def voice(request: Request):
 # ---------------------------------------------------------
 @app.get("/")
 async def root():
-
     return {
         "status": "ok"
-    }
+    }

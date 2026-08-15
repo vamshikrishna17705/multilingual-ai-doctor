@@ -1,13 +1,28 @@
 import os
+import time
 import requests
+import logging
 
 from dotenv import load_dotenv
 
 load_dotenv()
 
+logger = logging.getLogger(__name__)
+
 ULTRAVOX_API_KEY = os.getenv("ULTRAVOX_API_KEY")
 
 ULTRAVOX_BASE_URL = "https://api.ultravox.ai/api"
+
+
+class UltravoxAPIError(Exception):
+    """Base exception for Ultravox API errors."""
+    pass
+
+
+class UltravoxRateLimitError(UltravoxAPIError):
+    """Raised when Ultravox returns 429 Too Many Requests / concurrency limit."""
+    pass
+
 
 # ---------------------------------------------------------
 # LANGUAGE → VOICE ID MAP
@@ -33,6 +48,7 @@ SUPPORTED_LANGUAGES = [
     "telugu",
     "tamil",
     "kannada",
+    "marathi",
     "malayalam",
 ]
 
@@ -77,7 +93,7 @@ def _change_language_tool() -> dict:
 def _headers() -> dict:
 
     if not ULTRAVOX_API_KEY:
-        raise RuntimeError(
+        raise UltravoxAPIError(
             "ULTRAVOX_API_KEY missing in .env"
         )
 
@@ -90,16 +106,15 @@ def _headers() -> dict:
 # ---------------------------------------------------------
 # CREATE ULTRAVOX CALL
 # ---------------------------------------------------------
-# IMPORTANT:
-# No selectedTools.
-# No temporaryTool.
-# This preserves Twilio stability.
-# ---------------------------------------------------------
 def create_ultravox_call(
     system_prompt: str,
     max_duration: str = "300s",
+    max_retries: int = 2,
 ) -> dict:
-
+    """
+    Creates an Ultravox call session with safe retry logic for transient
+    concurrency / rate-limit (HTTP 429) errors.
+    """
     url = f"{ULTRAVOX_BASE_URL}/calls"
 
     payload = {
@@ -127,38 +142,63 @@ def create_ultravox_call(
         },
     }
 
-    response = requests.post(
-        url,
-        headers=_headers(),
-        json=payload,
-        timeout=30,
-    )
+    last_error = None
 
-    print("UltraVox RAW RESPONSE:", response.text)
+    for attempt in range(max_retries + 1):
+        try:
+            response = requests.post(
+                url,
+                headers=_headers(),
+                json=payload,
+                timeout=30,
+            )
 
-    response.raise_for_status()
+            # Handle 429 Too Many Requests / concurrency limit safely
+            if response.status_code == 429:
+                err_msg = response.text or "Rate limit / concurrent call limit exceeded."
+                logger.warning(
+                    f"Ultravox 429 Too Many Requests (attempt {attempt + 1}/{max_retries + 1}): {err_msg}"
+                )
+                if attempt < max_retries:
+                    backoff = 1.5 * (2 ** attempt)
+                    time.sleep(backoff)
+                    continue
+                else:
+                    raise UltravoxRateLimitError(
+                        f"Ultravox concurrency / rate limit reached: {err_msg}"
+                    )
 
-    data = response.json()
+            # Raise HTTP errors if not 2xx
+            if not response.ok:
+                logger.error(f"Ultravox API error (status {response.status_code}): {response.text}")
+                response.raise_for_status()
 
-    if (
-        "joinUrl" not in data
-        or "callId" not in data
-    ):
-        raise RuntimeError(
-            f"UltraVox response missing joinUrl/callId: {data}"
-        )
+            data = response.json()
 
-    return data
+            if (
+                "joinUrl" not in data
+                or "callId" not in data
+            ):
+                raise UltravoxAPIError(
+                    f"UltraVox response missing joinUrl/callId: {data}"
+                )
+
+            return data
+
+        except requests.exceptions.RequestException as exc:
+            last_error = exc
+            logger.warning(f"Ultravox request attempt {attempt + 1} failed: {exc}")
+            if attempt < max_retries:
+                time.sleep(1.0 * (attempt + 1))
+            else:
+                break
+
+    raise UltravoxAPIError(f"Failed to create Ultravox call after {max_retries + 1} attempts: {last_error}")
 
 
 # ---------------------------------------------------------
 # BUILD NEW-STAGE RESPONSE (voice switch)
 # ---------------------------------------------------------
-# NOTE: Ultravox does NOT support changing voice on a live call via REST
-# (PATCH/PUT /calls/{id} returns 405). A voice change requires a NEW STAGE,
-# which is returned from the changeLanguage tool's HTTP response. This helper
-# builds that stage body; the X-Ultravox-Response-Type: new-stage header is
-# added by the /change-language endpoint.
 def build_language_stage(language: str) -> dict:
 
     language = (language or "english").lower().strip()
@@ -177,14 +217,14 @@ def build_language_stage(language: str) -> dict:
 
 
 # ---------------------------------------------------------
-# FETCH TRANSCRIPT
+# FETCH TRANSCRIPT (FULL MULTI-STAGE CONVERSATION)
 # ---------------------------------------------------------
 def fetch_transcript(call_id: str) -> dict:
-
-    url = (
-        f"{ULTRAVOX_BASE_URL}/calls/"
-        f"{call_id}/messages?mode=last_stage"
-    )
+    """
+    Fetches the full conversation messages across all call stages.
+    Omitting '?mode=last_stage' ensures earlier stage messages are preserved.
+    """
+    url = f"{ULTRAVOX_BASE_URL}/calls/{call_id}/messages"
 
     response = requests.get(
         url,
@@ -192,11 +232,26 @@ def fetch_transcript(call_id: str) -> dict:
         timeout=30,
     )
 
-    print(
-        "UltraVox transcript RAW RESPONSE:",
-        response.text,
+    response.raise_for_status()
+
+    return response.json()
+
+
+# ---------------------------------------------------------
+# GET CALL DETAILS / STATUS
+# ---------------------------------------------------------
+def get_call_details(call_id: str) -> dict:
+    """
+    Fetches the call metadata and lifecycle status (e.g. active, ended).
+    """
+    url = f"{ULTRAVOX_BASE_URL}/calls/{call_id}"
+
+    response = requests.get(
+        url,
+        headers=_headers(),
+        timeout=15,
     )
 
     response.raise_for_status()
 
-    return response.json()
+    return response.json()
