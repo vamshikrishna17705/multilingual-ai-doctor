@@ -1,5 +1,18 @@
+# Core web framework
 fastapi
 uvicorn
-websockets
+
+# HTTP client (Ultravox REST calls)
 requests
+
+# Environment variables
 python-dotenv
+
+# Gemini Live SDK
+# NOTE: google-genai requires websockets<17.0;
+#       pin here to prevent pip from re-installing 17.x
+google-genai>=2.18.1
+websockets>=13.0,<17.0
+
+# FastAPI static file serving (StaticFiles + FileResponse)
+aiofiles

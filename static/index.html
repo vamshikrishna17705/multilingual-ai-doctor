@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aria — Multilingual AI Clinic Receptionist</title>
+  <meta name="description" content="Multilingual AI voice receptionist for clinics. Speak in English, Hindi, Telugu, Tamil, Kannada, Marathi, or Malayalam." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & base ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-0:       #050b14;
+      --bg-1:       #0b1525;
+      --bg-2:       #0f1e35;
+      --glass:      rgba(255,255,255,.05);
+      --glass-b:    rgba(255,255,255,.09);
+      --border:     rgba(255,255,255,.08);
+      --accent:     #6366f1;
+      --accent-dim: #4f46e5;
+      --teal:       #2dd4bf;
+      --teal-dim:   #14b8a6;
+      --danger:     #f43f5e;
+      --text-1:     #f1f5f9;
+      --text-2:     #94a3b8;
+      --text-3:     #64748b;
+      --radius:     18px;
+      --shadow-lg:  0 24px 64px rgba(0,0,0,.55);
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(ellipse at 30% 10%, #0e1e3a 0%, #050b14 60%),
+                  radial-gradient(ellipse at 80% 90%, #0d1a2e 0%, transparent 60%);
+      color: var(--text-1);
+      overflow: hidden;
+    }
+
+    /* ── Layout ───────────────────────────────────────────────────── */
+    body {
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 700px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      max-height: 96vh;
+    }
+
+    /* ── Header ───────────────────────────────────────────────────── */
+    .header {
+      padding: 24px 28px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .header-left { display: flex; align-items: center; gap: 14px; }
+
+    .avatar {
+      width: 46px; height: 46px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--teal));
+      display: grid; place-items: center;
+      font-size: 20px;
+      flex-shrink: 0;
+      box-shadow: 0 0 20px rgba(99,102,241,.4);
+    }
+
+    .header-title { font-size: 1.1rem; font-weight: 700; letter-spacing: -.01em; }
+    .header-sub   { font-size: .78rem; color: var(--text-2); margin-top: 2px; }
+
+    /* ── Status badge ─────────────────────────────────────────────── */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: .72rem;
+      font-weight: 600;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--glass-b);
+      transition: all .3s ease;
+    }
+
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--text-3);
+      transition: background .3s ease;
+    }
+
+    .status-badge.idle     .status-dot { background: var(--text-3); }
+    .status-badge.connecting .status-dot { background: #f59e0b; animation: pulse 1s infinite; }
+    .status-badge.connected .status-dot { background: #22c55e; animation: pulse 2s infinite; }
+    .status-badge.listening .status-dot { background: var(--accent); animation: pulse .7s infinite; }
+    .status-badge.speaking  .status-dot { background: var(--teal);   animation: pulse .5s infinite; }
+    .status-badge.error     .status-dot { background: var(--danger); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: .5; transform: scale(1.35); }
+    }
+
+    /* ── Language selector ────────────────────────────────────────── */
+    .controls {
+      padding: 18px 28px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .lang-label { font-size: .78rem; color: var(--text-2); font-weight: 500; white-space: nowrap; }
+
+    select#lang-select {
+      background: var(--glass-b);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text-1);
+      font-family: 'Inter', sans-serif;
+      font-size: .85rem;
+      padding: 8px 32px 8px 12px;
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%2394a3b8'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      background-size: 16px;
+      transition: border-color .2s;
+      flex: 1;
+      min-width: 140px;
+    }
+    select#lang-select:focus { outline: none; border-color: var(--accent); }
+    select#lang-select option { background: #0f1e35; }
+
+    /* ── Transcript panel ─────────────────────────────────────────── */
+    .transcript {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 220px;
+      max-height: 340px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+    .transcript::-webkit-scrollbar { width: 4px; }
+    .transcript::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .empty-state {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 10px; color: var(--text-3); text-align: center;
+    }
+    .empty-state .icon { font-size: 2.5rem; opacity: .35; }
+    .empty-state p { font-size: .82rem; }
+
+    .bubble {
+      max-width: 80%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: .85rem;
+      line-height: 1.5;
+      animation: bubbleIn .25s ease both;
+    }
+    @keyframes bubbleIn {
+      from { opacity: 0; transform: translateY(6px) scale(.97); }
+      to   { opacity: 1; transform: translateY(0)  scale(1); }
+    }
+
+    .bubble.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, var(--accent-dim), var(--accent));
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .bubble.agent {
+      align-self: flex-start;
+      background: var(--glass-b);
+      border: 1px solid var(--border);
+      color: var(--text-1);
+      border-bottom-left-radius: 4px;
+    }
+    .bubble .bubble-label {
+      font-size: .68rem;
+      font-weight: 600;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      opacity: .65;
+    }
+    .bubble.user  .bubble-label { color: rgba(255,255,255,.8); }
+    .bubble.agent .bubble-label { color: var(--teal); }
+
+    /* ── Mic button area ──────────────────────────────────────────── */
+    .mic-area {
+      padding: 24px 28px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    /* Waveform canvas */
+    #waveform {
+      width: 100%;
+      height: 52px;
+      border-radius: 10px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    .mic-row { display: flex; align-items: center; gap: 16px; }
+
+    /* Pulse rings behind the button */
+    .mic-wrapper {
+      position: relative;
+      width: 68px; height: 68px;
+      display: grid; place-items: center;
+    }
+    .mic-wrapper.recording::before,
+    .mic-wrapper.recording::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      animation: ring 1.8s ease-out infinite;
+    }
+    .mic-wrapper.recording::after { animation-delay: .9s; }
+    @keyframes ring {
+      0%   { width: 68px; height: 68px; opacity: .8; }
+      100% { width: 120px; height: 120px; opacity: 0; }
+    }
+
+    #mic-btn {
+      width: 68px; height: 68px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--accent-dim), var(--accent));
+      color: #fff;
+      font-size: 24px;
+      display: grid; place-items: center;
+      box-shadow: 0 6px 24px rgba(99,102,241,.4);
+      transition: transform .15s ease, box-shadow .15s ease, background .3s ease;
+      position: relative;
+      z-index: 1;
+    }
+    #mic-btn:hover  { transform: scale(1.06); box-shadow: 0 8px 30px rgba(99,102,241,.55); }
+    #mic-btn:active { transform: scale(.96); }
+    #mic-btn.recording {
+      background: linear-gradient(135deg, #e11d48, var(--danger));
+      box-shadow: 0 6px 24px rgba(244,63,94,.45);
+    }
+    #mic-btn:disabled {
+      opacity: .45; cursor: not-allowed;
+      transform: none; box-shadow: none;
+    }
+
+    .mic-hint {
+      font-size: .75rem;
+      color: var(--text-3);
+      text-align: center;
+    }
+
+    /* ── Language change button ───────────────────────────────────── */
+    #lang-apply-btn {
+      padding: 8px 18px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--glass-b);
+      color: var(--text-1);
+      font-family: 'Inter', sans-serif;
+      font-size: .82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background .2s, border-color .2s;
+    }
+    #lang-apply-btn:hover  { background: rgba(255,255,255,.1); border-color: var(--accent); }
+    #lang-apply-btn:active { transform: scale(.97); }
+
+    /* ── Utility ──────────────────────────────────────────────────── */
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<div class="card" id="main-card">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="avatar">🏥</div>
+      <div>
+        <div class="header-title">Aria — AI Clinic Receptionist</div>
+        <div class="header-sub">SmileCare Dental · Multilingual Voice Assistant</div>
+      </div>
+    </div>
+    <div class="status-badge idle" id="status-badge">
+      <div class="status-dot"></div>
+      <span id="status-text">Idle</span>
+    </div>
+  </div>
+
+  <!-- Language selector -->
+  <div class="controls">
+    <span class="lang-label">🌐 Language</span>
+    <select id="lang-select">
+      <option value="english">English</option>
+      <option value="hindi">हिंदी (Hindi)</option>
+      <option value="telugu">తెలుగు (Telugu)</option>
+      <option value="tamil">தமிழ் (Tamil)</option>
+      <option value="kannada">ಕನ್ನಡ (Kannada)</option>
+      <option value="marathi">मराठी (Marathi)</option>
+      <option value="malayalam">മലയാളം (Malayalam)</option>
+    </select>
+    <button id="lang-apply-btn" title="Switch language for active session">Apply</button>
+  </div>
+
+  <!-- Transcript -->
+  <div class="transcript" id="transcript">
+    <div class="empty-state" id="empty-state">
+      <div class="icon">🎙️</div>
+      <p>Press the microphone button to start a conversation with Aria.</p>
+    </div>
+  </div>
+
+  <!-- Mic area -->
+  <div class="mic-area">
+    <canvas id="waveform" width="640" height="52"></canvas>
+    <div class="mic-row">
+      <div class="mic-wrapper" id="mic-wrapper">
+        <button id="mic-btn" title="Start voice session">🎙️</button>
+      </div>
+    </div>
+    <div class="mic-hint" id="mic-hint">Click the microphone to connect to Aria</div>
+  </div>
+
+</div>
+
+<script>
+'use strict';
+
+// ── Config ────────────────────────────────────────────────────────────────
+const WS_PROTOCOL = location.protocol === 'https:' ? 'wss:' : 'ws:';
+const WS_URL      = `${WS_PROTOCOL}//${location.host}/ws/voice`;
+const LANG_API    = '/change-language';
+
+// ── State ─────────────────────────────────────────────────────────────────
+let ws              = null;
+let captureCtx      = null;  // AudioContext for mic capture (browser native rate)
+let playbackCtx     = null;  // AudioContext for playback (24 kHz)
+let workletNode     = null;
+let analyser        = null;
+let micStream       = null;
+let recording       = false;
+let nextPlayTime    = 0;     // scheduled playback cursor for seamless audio
+
+// ── DOM refs ──────────────────────────────────────────────────────────────
+const micBtn        = document.getElementById('mic-btn');
+const micWrapper    = document.getElementById('mic-wrapper');
+const micHint       = document.getElementById('mic-hint');
+const statusBadge   = document.getElementById('status-badge');
+const statusText    = document.getElementById('status-text');
+const transcript    = document.getElementById('transcript');
+const emptyState    = document.getElementById('empty-state');
+const langSelect    = document.getElementById('lang-select');
+const langApplyBtn  = document.getElementById('lang-apply-btn');
+const waveCanvas    = document.getElementById('waveform');
+const waveCtx       = waveCanvas.getContext('2d');
+
+// ── Status helper ─────────────────────────────────────────────────────────
+function setStatus(state, label) {
+  statusBadge.className = `status-badge ${state}`;
+  statusText.textContent = label;
+}
+
+// ── Transcript helpers ────────────────────────────────────────────────────
+function addBubble(role, text) {
+  if (emptyState) emptyState.remove();
+  const wrap = document.createElement('div');
+  wrap.className = `bubble ${role}`;
+  const lbl  = document.createElement('div');
+  lbl.className = 'bubble-label';
+  lbl.textContent = role === 'user' ? 'You' : 'Aria';
+  const body = document.createElement('div');
+  body.textContent = text;
+  wrap.appendChild(lbl);
+  wrap.appendChild(body);
+  transcript.appendChild(wrap);
+  transcript.scrollTop = transcript.scrollHeight;
+}
+
+// ── Waveform animation ────────────────────────────────────────────────────
+const waveData = new Uint8Array(128);
+let rafId = null;
+
+function drawWave() {
+  rafId = requestAnimationFrame(drawWave);
+  const W = waveCanvas.width, H = waveCanvas.height;
+  waveCtx.clearRect(0, 0, W, H);
+
+  if (analyser && recording) {
+    analyser.getByteTimeDomainData(waveData);
+    waveCtx.beginPath();
+    waveCtx.strokeStyle = '#6366f1';
+    waveCtx.lineWidth = 2;
+    const step = W / waveData.length;
+    for (let i = 0; i < waveData.length; i++) {
+      const y = ((waveData[i] / 128) - 1) * (H / 2) + H / 2;
+      i === 0 ? waveCtx.moveTo(0, y) : waveCtx.lineTo(i * step, y);
+    }
+    waveCtx.stroke();
+  } else {
+    // Idle flatline
+    waveCtx.beginPath();
+    waveCtx.strokeStyle = 'rgba(99,102,241,.2)';
+    waveCtx.lineWidth = 1.5;
+    waveCtx.moveTo(0, H / 2);
+    waveCtx.lineTo(W, H / 2);
+    waveCtx.stroke();
+  }
+}
+drawWave();
+
+// ── Audio playback ────────────────────────────────────────────────────────
+function ensurePlaybackCtx() {
+  if (!playbackCtx) {
+    playbackCtx = new AudioContext({ sampleRate: 24000 });
+    nextPlayTime = 0;
+  }
+  if (playbackCtx.state === 'suspended') playbackCtx.resume();
+}
+
+function playPCMChunk(base64Data) {
+  ensurePlaybackCtx();
+
+  const raw     = atob(base64Data);
+  const bytes   = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+
+  // Int16 → Float32
+  const int16   = new Int16Array(bytes.buffer);
+  const float32 = new Float32Array(int16.length);
+  for (let i = 0; i < int16.length; i++) float32[i] = int16[i] / 32768.0;
+
+  if (float32.length === 0) return;
+
+  const buffer  = playbackCtx.createBuffer(1, float32.length, 24000);
+  buffer.getChannelData(0).set(float32);
+
+  const source  = playbackCtx.createBufferSource();
+  source.buffer = buffer;
+  source.connect(playbackCtx.destination);
+
+  // Schedule seamlessly after the previous chunk
+  const startAt = Math.max(playbackCtx.currentTime + 0.01, nextPlayTime);
+  source.start(startAt);
+  nextPlayTime = startAt + buffer.duration;
+}
+
+// ── Mic capture ───────────────────────────────────────────────────────────
+async function startCapture() {
+  micStream = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true, sampleRate: 48000 }
+  });
+
+  captureCtx = new AudioContext();  // native browser rate
+  await captureCtx.audioWorklet.addModule('/static/audio-processor.js');
+
+  const source = captureCtx.createMediaStreamSource(micStream);
+
+  // Analyser for waveform visualisation
+  analyser = captureCtx.createAnalyser();
+  analyser.fftSize = 256;
+  source.connect(analyser);
+
+  workletNode = new AudioWorkletNode(captureCtx, 'audio-capture-processor');
+  source.connect(workletNode);
+
+  // Receive downsampled Int16 chunks from the worklet → send over WebSocket
+  workletNode.port.onmessage = (e) => {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(e.data);  // ArrayBuffer binary message
+    }
+  };
+}
+
+function stopCapture() {
+  if (workletNode) { workletNode.disconnect(); workletNode = null; }
+  if (analyser)    { analyser.disconnect();    analyser    = null; }
+  if (captureCtx)  { captureCtx.close();       captureCtx  = null; }
+  if (micStream)   { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+}
+
+// ── WebSocket ─────────────────────────────────────────────────────────────
+function connectWebSocket() {
+  ws = new WebSocket(WS_URL);
+  ws.binaryType = 'arraybuffer';
+
+  ws.onopen = () => {
+    setStatus('connecting', 'Connecting…');
+    micHint.textContent = 'Connecting to Aria…';
+  };
+
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+
+    switch (msg.type) {
+      case 'status':
+        setStatus('connected', 'Connected');
+        micHint.textContent = 'Aria is listening — speak naturally';
+        micBtn.disabled = false;
+        break;
+
+      case 'audio':
+        setStatus('speaking', 'Speaking');
+        playPCMChunk(msg.data);
+        break;
+
+      case 'transcript_in':
+        if (msg.text) addBubble('user', msg.text);
+        setStatus('listening', 'Listening');
+        break;
+
+      case 'transcript_out':
+        if (msg.text) addBubble('agent', msg.text);
+        break;
+
+      case 'turn_complete':
+        setStatus('connected', 'Listening');
+        break;
+
+      case 'interrupted':
+        nextPlayTime = 0;  // discard buffered playback
+        setStatus('listening', 'Listening');
+        break;
+
+      case 'language_changed': {
+        const langName = msg.language_name || msg.language || 'Selected language';
+        addBubble('agent', `[${langName} selected — ready]`);
+        setStatus('connected', 'Listening');
+        micHint.textContent = `Aria is listening in ${langName} — speak naturally`;
+        langApplyBtn.disabled = false;
+        langApplyBtn.textContent = 'Apply';
+        break;
+      }
+
+      case 'language_error': {
+        addBubble('agent', `[Language switch failed: ${msg.error || 'Unknown error'}]`);
+        setStatus('connected', 'Listening');
+        langApplyBtn.disabled = false;
+        langApplyBtn.textContent = 'Apply';
+        break;
+      }
+
+      case 'error':
+        setStatus('error', 'Error');
+        micHint.textContent = `Error: ${msg.message}`;
+        langApplyBtn.disabled = false;
+        langApplyBtn.textContent = 'Apply';
+        break;
+    }
+  };
+
+  ws.onerror = () => {
+    setStatus('error', 'Connection error');
+    micHint.textContent = 'Could not connect to Aria. Is the server running?';
+    langApplyBtn.disabled = false;
+    langApplyBtn.textContent = 'Apply';
+  };
+
+  ws.onclose = () => {
+    setStatus('idle', 'Disconnected');
+    micHint.textContent = 'Session ended. Click mic to reconnect.';
+    langApplyBtn.disabled = false;
+    langApplyBtn.textContent = 'Apply';
+    if (recording) stopSession();
+  };
+}
+
+// ── Session control ───────────────────────────────────────────────────────
+async function startSession() {
+  recording = true;
+  micBtn.classList.add('recording');
+  micWrapper.classList.add('recording');
+  micBtn.textContent = '⏹️';
+  micBtn.title = 'Stop session';
+  micBtn.disabled = true;
+  setStatus('connecting', 'Connecting…');
+  micHint.textContent = 'Requesting microphone…';
+
+  try {
+    await startCapture();
+    connectWebSocket();
+  } catch (err) {
+    console.error('startSession error:', err);
+    setStatus('error', 'Error');
+    micHint.textContent = `Microphone error: ${err.message}`;
+    recording = false;
+    micBtn.classList.remove('recording');
+    micWrapper.classList.remove('recording');
+    micBtn.textContent = '🎙️';
+    micBtn.disabled = false;
+  }
+}
+
+function stopSession() {
+  recording = false;
+  micBtn.classList.remove('recording');
+  micWrapper.classList.remove('recording');
+  micBtn.textContent = '🎙️';
+  micBtn.title = 'Start voice session';
+  micBtn.disabled = false;
+  setStatus('idle', 'Idle');
+  micHint.textContent = 'Click the microphone to connect to Aria';
+  nextPlayTime = 0;
+
+  stopCapture();
+  if (ws && ws.readyState === WebSocket.OPEN) ws.close();
+  ws = null;
+}
+
+// ── Events ────────────────────────────────────────────────────────────────
+micBtn.addEventListener('click', () => {
+  if (!recording) startSession();
+  else            stopSession();
+});
+
+// Language apply: WebSocket control message (active session) or REST call (idle)
+langApplyBtn.addEventListener('click', async () => {
+  const lang = langSelect.value;
+  const selectedText = langSelect.options[langSelect.selectedIndex]?.text || lang;
+  langApplyBtn.disabled = true;
+  langApplyBtn.textContent = 'Switching…';
+
+  // If WebSocket is active, send live control message
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    addBubble('agent', `[Switching to ${selectedText}…]`);
+    ws.send(JSON.stringify({ type: 'change_language', language: lang }));
+
+    // Fallback safety timeout (4s) so the button is never stuck
+    setTimeout(() => {
+      if (langApplyBtn.disabled && langApplyBtn.textContent === 'Switching…') {
+        langApplyBtn.disabled = false;
+        langApplyBtn.textContent = 'Apply';
+      }
+    }, 4000);
+  } else {
+    // Session is idle; update server default for next session via REST
+    try {
+      const res = await fetch(LANG_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ language: lang }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        alert(`Language switch failed: ${JSON.stringify(err.detail || err)}`);
+      } else {
+        const data = await res.json();
+        const langName = data.language_name || selectedText;
+        addBubble('agent', `[${langName} selected — ready]`);
+        setStatus('idle', `${langName} selected`);
+      }
+    } catch (e) {
+      console.error('Language switch error:', e);
+      alert(`Language switch error: ${e.message}`);
+    } finally {
+      langApplyBtn.disabled = false;
+      langApplyBtn.textContent = 'Apply';
+    }
+  }
+});
+
+</script>
+</body>
+</html>

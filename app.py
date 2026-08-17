@@ -1,4 +1,6 @@
 import asyncio
+import base64
+import os
 import sys
 import json
 import logging
@@ -18,8 +20,13 @@ logging.basicConfig(
 )
 logger = logging.getLogger("clinic_voice_assistant")
 
-from fastapi import FastAPI, Request
-from fastapi.responses import Response, PlainTextResponse
+from enum import Enum
+from typing import Optional
+
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import Response, PlainTextResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field, field_validator
 from dotenv import load_dotenv
 
 from ultravox_client import (
@@ -31,12 +38,72 @@ from ultravox_client import (
     UltravoxRateLimitError,
 )
 
+from gemini_live_client import (
+    GeminiLiveSession,
+    LANGUAGE_CODE_MAP,
+    LANGUAGE_CODE_SHORT_MAP,
+    LANGUAGE_NAMES,
+)
+
 from transcript_manager import save_transcript
 from mock_backend import get_prompt_variables
 
 load_dotenv()
 
 app = FastAPI(title="Multilingual AI Clinic Voice Assistant")
+
+# Serve browser UI and AudioWorklet script from /static/
+if os.path.isdir("static"):
+    app.mount("/static", StaticFiles(directory="static"), name="static")
+
+
+# ---------------------------------------------------------
+# REQUEST / RESPONSE MODELS  (fixes Swagger "No parameters")
+# ---------------------------------------------------------
+class SupportedLanguage(str, Enum):
+    english   = "english"
+    hindi     = "hindi"
+    telugu    = "telugu"
+    tamil     = "tamil"
+    kannada   = "kannada"
+    marathi   = "marathi"
+    malayalam = "malayalam"
+
+
+class ChangeLanguageRequest(BaseModel):
+    language: SupportedLanguage = Field(
+        ...,
+        description="Target language for the conversation.",
+        examples=["hindi"],
+    )
+
+    @field_validator("language", mode="before")
+    @classmethod
+    def normalize_language(cls, v: object) -> object:
+        """Strip whitespace and lowercase so 'HINDI' → 'hindi'."""
+        if isinstance(v, str):
+            return v.strip().lower()
+        return v
+
+
+class ChangeLanguageResponse(BaseModel):
+    ok: bool = True
+    language: str
+    language_name: Optional[str] = None
+    voice: str          # BCP-47 code, e.g. "te-IN"
+    toolResultText: str # "Voice switched to telugu."
+    message: Optional[str] = None
+
+
+
+# ---------------------------------------------------------
+# APPLICATION STATE  (single-user Phase-1)
+# ---------------------------------------------------------
+# Tracks which language new sessions should start with.
+current_language: str = "english"
+
+# The single active Gemini Live session (one browser tab at a time).
+active_gemini_session: Optional[GeminiLiveSession] = None
 
 
 # ---------------------------------------------------------
@@ -314,28 +381,37 @@ async def save_transcript_later(
 
 
 # ---------------------------------------------------------
-# CHANGE LANGUAGE (called by Ultravox changeLanguage tool)
+# CHANGE LANGUAGE
+# Accepts a Pydantic body so Swagger shows the full schema.
+# Updates current_language and, if a Gemini Live session is
+# active, injects a language-switch instruction into it.
 # ---------------------------------------------------------
-@app.post("/change-language")
-async def change_language(request: Request):
-    try:
-        body = await request.json()
-    except Exception:
-        body = {}
+@app.post("/change-language", response_model=ChangeLanguageResponse)
+async def change_language(payload: ChangeLanguageRequest):
+    global current_language, active_gemini_session
 
-    raw_lang = body.get("language") if isinstance(body, dict) else None
-    language = (raw_lang or "english").lower().strip()
+    lang      = payload.language.value          # validated enum → str
+    lang_code = LANGUAGE_CODE_MAP.get(lang, "en-IN")         # BCP-47 code
+    lang_short = LANGUAGE_CODE_SHORT_MAP.get(lang, "en")
+    lang_name = LANGUAGE_NAMES.get(lang, lang.capitalize())
+    current_language = lang
 
-    logger.info(f"Change language requested -> {language}")
+    logger.info(f"Language switched to: {lang} ({lang_code})")
 
-    stage = build_language_stage(language)
+    # Push instruction to the active Gemini session (if any)
+    if active_gemini_session and active_gemini_session.is_connected:
+        try:
+            await active_gemini_session.send_language_instruction(lang)
+        except Exception as exc:
+            logger.warning(f"Error sending language instruction to active session: {exc}")
 
-    return Response(
-        content=json.dumps(stage),
-        media_type="application/json",
-        headers={
-            "X-Ultravox-Response-Type": "new-stage",
-        },
+    return ChangeLanguageResponse(
+        ok=True,
+        language=lang,
+        language_name=lang_name,
+        voice=lang_code,
+        toolResultText=f"Voice switched to {lang}.",
+        message=f"Language switched to {lang_name}",
     )
 
 
@@ -396,10 +472,129 @@ async def voice(request: Request):
 
 
 # ---------------------------------------------------------
-# HEALTH CHECK
+# BROWSER UI  (serves static/index.html)
 # ---------------------------------------------------------
 @app.get("/")
 async def root():
-    return {
-        "status": "ok"
-    }
+    index_path = "static/index.html"
+    if os.path.isfile(index_path):
+        return FileResponse(index_path)
+    return {"status": "ok"}   # fallback during unit tests
+
+
+# ---------------------------------------------------------
+# HEALTH CHECK  (moved from / so root now serves the UI)
+# ---------------------------------------------------------
+@app.get("/health")
+async def health():
+    return {"status": "ok"}
+
+
+# ---------------------------------------------------------
+# GEMINI LIVE  WebSocket relay
+# Browser  →  FastAPI  →  Gemini Live  →  FastAPI  →  Browser
+# ---------------------------------------------------------
+@app.websocket("/ws/voice")
+async def ws_voice(websocket: WebSocket):
+    """Full-duplex relay: browser mic PCM → Gemini Live, Gemini audio → browser."""
+    global active_gemini_session
+
+    await websocket.accept()
+    session = GeminiLiveSession()
+    active_gemini_session = session
+
+    try:
+        data           = get_prompt_variables()
+        dynamic_prompt = SYSTEM_PROMPT.format(**data)
+
+        await session.connect(dynamic_prompt, current_language)
+        await websocket.send_json({
+            "type":     "status",
+            "status":   "connected",
+            "language": current_language,
+        })
+        logger.info(f"WebSocket /ws/voice opened — Gemini session {session.session_id}")
+
+        # ── Task A: browser binary → Gemini ──────────────────────────
+        async def receive_from_browser():
+            try:
+                while True:
+                    msg = await websocket.receive()
+                    msg_type = msg.get("type", "")
+                    if msg_type == "websocket.disconnect":
+                        break
+                    if msg.get("bytes"):
+                        await session.send_audio(msg["bytes"])
+                    elif msg.get("text"):
+                        try:
+                            ctrl = json.loads(msg["text"])
+                            msg_type = ctrl.get("type")
+                            if msg_type in ("change_language", "language_change"):
+                                target_lang = ctrl.get("language", "english")
+                                try:
+                                    res = await session.send_language_instruction(target_lang)
+                                    current_language = session.language
+                                    await websocket.send_json({
+                                        "type": "language_changed",
+                                        "language": res["language"],
+                                        "language_name": res["language_name"],
+                                        "ok": True,
+                                    })
+                                except Exception as exc:
+                                    logger.error(f"WebSocket language change error: {exc}")
+                                    await websocket.send_json({
+                                        "type": "language_error",
+                                        "language": target_lang,
+                                        "ok": False,
+                                        "error": str(exc),
+                                    })
+                        except (json.JSONDecodeError, KeyError):
+                            pass
+            except WebSocketDisconnect:
+                pass
+
+        # ── Task B: Gemini → browser ──────────────────────────────────
+        async def relay_to_browser():
+            try:
+                async for event in session.receive_messages():
+                    if event["type"] == "audio":
+                        await websocket.send_json({
+                            "type": "audio",
+                            "data": base64.b64encode(event["data"]).decode("ascii"),
+                        })
+                    else:
+                        await websocket.send_json(event)
+            except Exception as exc:
+                logger.debug(f"relay_to_browser exited: {exc}")
+
+        # Run both tasks; stop when either finishes (client disconnect or
+        # Gemini session closes).
+        task_browser = asyncio.create_task(receive_from_browser())
+        task_gemini  = asyncio.create_task(relay_to_browser())
+
+        done, pending = await asyncio.wait(
+            {task_browser, task_gemini},
+            return_when=asyncio.FIRST_COMPLETED,
+        )
+        for task in pending:
+            task.cancel()
+            try:
+                await task
+            except (asyncio.CancelledError, Exception):
+                pass
+
+    except WebSocketDisconnect:
+        logger.info("WebSocket client disconnected before Gemini connected.")
+    except Exception as exc:
+        logger.error(f"WebSocket /ws/voice error: {exc}", exc_info=True)
+        try:
+            await websocket.send_json({"type": "error", "message": str(exc)})
+        except Exception:
+            pass
+    finally:
+        await session.close()
+        transcript_payload = session.get_transcript_payload()
+        if transcript_payload:
+            save_transcript(f"gemini_{session.session_id}", transcript_payload)
+            logger.info(f"Transcript saved for Gemini session {session.session_id}")
+        active_gemini_session = None

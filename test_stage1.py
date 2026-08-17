@@ -5,12 +5,14 @@ import json
 import asyncio
 import os
 
+from pydantic import ValidationError
 from starlette.requests import Request
 
 import app
 import ultravox_client
 import transcript_manager
 import mock_backend
+import gemini_live_client
 
 
 def make_request(data=None, method="POST", path="/", content_type="application/json") -> Request:
@@ -56,7 +58,8 @@ class TestStage1(unittest.TestCase):
     # 1. Health Check
     # ---------------------------------------------------------
     def test_health_check(self):
-        result = asyncio.run(app.root())
+        # GET / now serves the browser UI; health check is at GET /health.
+        result = asyncio.run(app.health())
         self.assertEqual(result, {"status": "ok"})
 
     # ---------------------------------------------------------
@@ -67,37 +70,32 @@ class TestStage1(unittest.TestCase):
         self.assertIn("marathi", ultravox_client.LANGUAGE_VOICE_MAP)
 
     def test_change_language_marathi(self):
-        req = make_request(data={"language": "marathi"}, path="/change-language")
-        resp = asyncio.run(app.change_language(req))
-        self.assertEqual(resp.status_code, 200)
-        self.assertEqual(resp.headers.get("x-ultravox-response-type"), "new-stage")
-        data = json.loads(resp.body.decode("utf-8"))
-        self.assertIn("voice", data)
-        self.assertIn("toolResultText", data)
-        self.assertIn("marathi", data["toolResultText"].lower())
+        req = app.ChangeLanguageRequest(language="marathi")
+        result = asyncio.run(app.change_language(req))
+        self.assertIsInstance(result, app.ChangeLanguageResponse)
+        self.assertEqual(result.language, "marathi")
+        self.assertEqual(result.voice, "mr-IN")
+        self.assertIn("marathi", result.toolResultText.lower())
 
     def test_change_language_case_and_whitespace(self):
-        req = make_request(data={"language": "  HINDI  "}, path="/change-language")
-        resp = asyncio.run(app.change_language(req))
-        self.assertEqual(resp.status_code, 200)
-        self.assertEqual(resp.headers.get("x-ultravox-response-type"), "new-stage")
-        data = json.loads(resp.body.decode("utf-8"))
-        self.assertIn("hindi", data["toolResultText"].lower())
+        # Validator must strip whitespace and lowercase before enum lookup.
+        req = app.ChangeLanguageRequest(language="  HINDI  ")
+        result = asyncio.run(app.change_language(req))
+        self.assertIsInstance(result, app.ChangeLanguageResponse)
+        self.assertEqual(result.language, "hindi")
+        self.assertEqual(result.voice, "hi-IN")
+        self.assertIn("hindi", result.toolResultText.lower())
 
     def test_change_language_unknown_fallback(self):
-        req = make_request(data={"language": "unknown_dialect"}, path="/change-language")
-        resp = asyncio.run(app.change_language(req))
-        self.assertEqual(resp.status_code, 200)
-        data = json.loads(resp.body.decode("utf-8"))
-        self.assertIn("voice", data)
-        self.assertEqual(data["voice"], ultravox_client.DEFAULT_VOICE_ID)
+        # Unsupported languages must now be rejected with a ValidationError
+        # (FastAPI returns 422 at the HTTP level).
+        with self.assertRaises(ValidationError):
+            app.ChangeLanguageRequest(language="unknown_dialect")
 
     def test_change_language_empty_body(self):
-        req = make_request(data="", path="/change-language")
-        resp = asyncio.run(app.change_language(req))
-        self.assertEqual(resp.status_code, 200)
-        data = json.loads(resp.body.decode("utf-8"))
-        self.assertIn("voice", data)
+        # Empty / missing language must be rejected with a ValidationError.
+        with self.assertRaises(ValidationError):
+            app.ChangeLanguageRequest(language="")
 
     # ---------------------------------------------------------
     # 3. /voice Endpoint & Graceful TwiML Fallback
@@ -216,6 +214,132 @@ class TestStage1(unittest.TestCase):
         self.assertIn("doctors_list", vars_dict)
         self.assertIn("available_slots", vars_dict)
 
+    # ---------------------------------------------------------
+    # 7. Swagger schema + LANGUAGE_CODE_MAP coverage
+    # ---------------------------------------------------------
+    def test_change_language_swagger_has_request_body(self):
+        """OpenAPI schema for POST /change-language must include a requestBody."""
+        schema = app.app.openapi()
+        endpoint = schema["paths"]["/change-language"]["post"]
+        self.assertIn("requestBody", endpoint,
+                      "Swagger must show a request body for /change-language")
+        self.assertTrue(endpoint["requestBody"].get("required", False),
+                        "requestBody must be marked required")
+
+    def test_gemini_language_code_map_covers_all_supported(self):
+        """LANGUAGE_CODE_MAP must cover every entry in ultravox SUPPORTED_LANGUAGES."""
+        for lang in ultravox_client.SUPPORTED_LANGUAGES:
+            self.assertIn(
+                lang, gemini_live_client.LANGUAGE_CODE_MAP,
+                f"'{lang}' missing from gemini_live_client.LANGUAGE_CODE_MAP",
+            )
+
+    # ---------------------------------------------------------
+    # 8. Telugu & Multilingual Session Control Tests
+    # ---------------------------------------------------------
+    def test_change_language_telugu(self):
+        """Test POST /change-language for Telugu returns deterministic success."""
+        req = app.ChangeLanguageRequest(language="telugu")
+        result = asyncio.run(app.change_language(req))
+        self.assertIsInstance(result, app.ChangeLanguageResponse)
+        self.assertTrue(result.ok)
+        self.assertEqual(result.language, "telugu")
+        self.assertEqual(result.language_name, "Telugu")
+        self.assertEqual(result.voice, "te-IN")
+        self.assertIn("telugu", result.toolResultText.lower())
+
+    def test_gemini_session_language_instruction_valid_telugu(self):
+        """Test session.send_language_instruction for Telugu with mocked Gemini Live."""
+        session = gemini_live_client.GeminiLiveSession()
+        session._connected = True
+        mock_live_session = MagicMock()
+        mock_live_session.send_client_content = unittest.mock.AsyncMock()
+        mock_live_session.send_realtime_input = unittest.mock.AsyncMock()
+        session._session = mock_live_session
+
+        res = asyncio.run(session.send_language_instruction("telugu"))
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["language"], "te")
+        self.assertEqual(res["language_name"], "Telugu")
+        self.assertEqual(session.language, "telugu")
+
+        # Also test short code "te"
+        res2 = asyncio.run(session.send_language_instruction("te"))
+        self.assertTrue(res2["ok"])
+        self.assertEqual(res2["language"], "te")
+        self.assertEqual(res2["language_name"], "Telugu")
+
+    def test_gemini_session_language_instruction_invalid_language(self):
+        """Test session.send_language_instruction with invalid language raises GeminiSessionError."""
+        session = gemini_live_client.GeminiLiveSession()
+        with self.assertRaises(gemini_live_client.GeminiSessionError):
+            asyncio.run(session.send_language_instruction("klingon"))
+
+    def test_gemini_session_language_instruction_no_hang(self):
+        """Test timeout protection prevents hanging if send_client_content stalls."""
+        session = gemini_live_client.GeminiLiveSession()
+        session._connected = True
+
+        mock_live_session = MagicMock()
+        mock_live_session.send_client_content = unittest.mock.AsyncMock()
+        mock_live_session.send_realtime_input = unittest.mock.AsyncMock()
+        session._session = mock_live_session
+
+        # Wrap with a mock timeout
+        with patch("gemini_live_client.asyncio.wait_for", side_effect=asyncio.TimeoutError):
+            with self.assertRaises(gemini_live_client.GeminiSessionError) as cm:
+                asyncio.run(session.send_language_instruction("telugu"))
+            self.assertIn("Timeout", str(cm.exception))
+
+    def test_gemini_session_concurrent_language_changes(self):
+        """Test concurrent language changes execute safely under session lock."""
+        session = gemini_live_client.GeminiLiveSession()
+        session._connected = True
+        mock_live_session = MagicMock()
+        mock_live_session.send_client_content = unittest.mock.AsyncMock()
+        mock_live_session.send_realtime_input = unittest.mock.AsyncMock()
+        session._session = mock_live_session
+
+        async def run_concurrent():
+            t1 = asyncio.create_task(session.send_language_instruction("hindi"))
+            t2 = asyncio.create_task(session.send_language_instruction("telugu"))
+            r1, r2 = await asyncio.gather(t1, t2)
+            return r1, r2
+
+        r1, r2 = asyncio.run(run_concurrent())
+        self.assertTrue(r1["ok"])
+        self.assertTrue(r2["ok"])
+        self.assertIn(session.language, ("hindi", "telugu"))
+
+    def test_gemini_session_gemini_exception_handled(self):
+        """Test exceptions from Gemini Live API are caught cleanly."""
+        session = gemini_live_client.GeminiLiveSession()
+        session._connected = True
+
+        mock_live_session = MagicMock()
+        mock_live_session.send_client_content = unittest.mock.AsyncMock(side_effect=ConnectionError("Live socket closed"))
+        mock_live_session.send_realtime_input = unittest.mock.AsyncMock(side_effect=ConnectionError("Live socket closed"))
+        session._session = mock_live_session
+
+        with self.assertRaises(gemini_live_client.GeminiSessionError):
+            asyncio.run(session.send_language_instruction("tamil"))
+
+    def test_gemini_session_cleanup_on_close(self):
+        """Test session cleanup closes context manager and clears active references."""
+        session = gemini_live_client.GeminiLiveSession()
+        session._connected = True
+        mock_cm = MagicMock()
+        mock_cm.__aexit__ = unittest.mock.AsyncMock()
+        session._cm = mock_cm
+        session._session = MagicMock()
+
+        asyncio.run(session.close())
+        self.assertFalse(session.is_connected)
+        self.assertIsNone(session._session)
+        self.assertIsNone(session._cm)
+
+
 
 if __name__ == "__main__":
     unittest.main()
+
