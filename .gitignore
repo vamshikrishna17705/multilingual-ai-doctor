@@ -1,26 +1,18 @@
-# Environment variables and secrets
-.env
+﻿.env
 .env.*
 !.env.example
 
-# Virtual environments
-venv/
 .venv/
-env/
-ENV/
-
-# Python cache and byte-compiled files
+venv/
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
+*.pyo
 
-# Testing & Coverage
-.pytest_cache/
-.coverage
-htmlcov/
+.vscode/
+.idea/
 
-# Logs and runtime data
 *.log
+.DS_Store
+
 transcripts/
+*.db

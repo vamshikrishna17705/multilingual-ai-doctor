@@ -16,13 +16,17 @@ def _sanitize_call_id(call_id: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_\-]", "_", str(call_id))
 
 
+# Public alias for testability and clarity
+sanitize_call_id = _sanitize_call_id
+
+
 def save_transcript(call_id: str, transcript_payload: dict) -> tuple[Path, Path]:
     """
     Saves both a JSON copy and a readable TXT copy locally.
     Returns a tuple of (json_path, txt_path).
     """
     TRANSCRIPT_DIR.mkdir(parents=True, exist_ok=True)
-    safe_call_id = _sanitize_call_id(call_id)
+    safe_call_id = sanitize_call_id(call_id)
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
     json_path = TRANSCRIPT_DIR / f"{safe_call_id}_{timestamp}.json"
@@ -62,4 +66,4 @@ def save_transcript(call_id: str, transcript_payload: dict) -> tuple[Path, Path]
     logger.info(f"Transcript saved: {json_path}")
     logger.info(f"Transcript saved: {txt_path}")
 
-    return json_path, txt_path
+    return json_path, txt_path

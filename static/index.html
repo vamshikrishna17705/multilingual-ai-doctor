@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aria — Multilingual AI Clinic Receptionist</title>
-  <meta name="description" content="Multilingual AI voice receptionist for clinics. Speak in English, Hindi, Telugu, Tamil, Kannada, Marathi, or Malayalam." />
+  <title>Aria — AI Clinic Receptionist</title>
+  <meta name="description" content="Multilingual AI voice receptionist for clinics. Speak in English, Hindi, Telugu, Tamil, Kannada, Marathi, Malayalam, or Bengali." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -24,6 +24,7 @@
       --teal:       #2dd4bf;
       --teal-dim:   #14b8a6;
       --danger:     #f43f5e;
+      --success:    #10b981;
       --text-1:     #f1f5f9;
       --text-2:     #94a3b8;
       --text-3:     #64748b;
@@ -99,109 +100,71 @@
       font-weight: 600;
       letter-spacing: .05em;
       text-transform: uppercase;
-      padding: 6px 13px;
-      border-radius: 999px;
+      padding: 5px 12px;
+      border-radius: 9999px;
       border: 1px solid var(--border);
-      background: var(--glass-b);
-      transition: all .3s ease;
+      background: var(--glass);
+      transition: background .3s, border-color .3s;
     }
 
     .status-dot {
-      width: 8px; height: 8px;
+      width: 7px; height: 7px;
       border-radius: 50%;
       background: var(--text-3);
-      transition: background .3s ease;
+      transition: background .3s;
     }
 
-    .status-badge.idle     .status-dot { background: var(--text-3); }
-    .status-badge.connecting .status-dot { background: #f59e0b; animation: pulse 1s infinite; }
-    .status-badge.connected .status-dot { background: #22c55e; animation: pulse 2s infinite; }
-    .status-badge.listening .status-dot { background: var(--accent); animation: pulse .7s infinite; }
-    .status-badge.speaking  .status-dot { background: var(--teal);   animation: pulse .5s infinite; }
-    .status-badge.error     .status-dot { background: var(--danger); }
+    .status-badge.idle        .status-dot { background: var(--text-3); }
+    .status-badge.connecting  .status-dot { background: #f59e0b; animation: pulse 1s infinite; }
+    .status-badge.connected   .status-dot { background: var(--teal); box-shadow: 0 0 6px var(--teal); }
+    .status-badge.listening   .status-dot { background: var(--teal); animation: pulse 1.2s infinite; }
+    .status-badge.speaking    .status-dot { background: var(--accent); animation: pulse .8s infinite; }
+    .status-badge.error       .status-dot { background: var(--danger); }
 
     @keyframes pulse {
       0%, 100% { opacity: 1; transform: scale(1); }
-      50%       { opacity: .5; transform: scale(1.35); }
+      50%       { opacity: .4; transform: scale(.8); }
     }
 
-    /* ── Language selector ────────────────────────────────────────── */
-    .controls {
-      padding: 18px 28px;
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      border-bottom: 1px solid var(--border);
-      flex-wrap: wrap;
-    }
-
-    .lang-label { font-size: .78rem; color: var(--text-2); font-weight: 500; white-space: nowrap; }
-
-    select#lang-select {
-      background: var(--glass-b);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      color: var(--text-1);
-      font-family: 'Inter', sans-serif;
-      font-size: .85rem;
-      padding: 8px 32px 8px 12px;
-      appearance: none;
-      -webkit-appearance: none;
-      cursor: pointer;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%2394a3b8'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 10px center;
-      background-size: 16px;
-      transition: border-color .2s;
-      flex: 1;
-      min-width: 140px;
-    }
-    select#lang-select:focus { outline: none; border-color: var(--accent); }
-    select#lang-select option { background: #0f1e35; }
-
-    /* ── Transcript panel ─────────────────────────────────────────── */
+    /* ── Transcript area ──────────────────────────────────────────── */
     .transcript {
       flex: 1;
+      min-height: 220px;
+      max-height: 380px;
       overflow-y: auto;
-      padding: 20px 24px;
+      padding: 20px 28px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      min-height: 220px;
-      max-height: 340px;
+      gap: 12px;
       scrollbar-width: thin;
       scrollbar-color: var(--border) transparent;
     }
+
     .transcript::-webkit-scrollbar { width: 4px; }
+    .transcript::-webkit-scrollbar-track { background: transparent; }
     .transcript::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
 
-    .empty-state {
-      flex: 1; display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      gap: 10px; color: var(--text-3); text-align: center;
-    }
-    .empty-state .icon { font-size: 2.5rem; opacity: .35; }
-    .empty-state p { font-size: .82rem; }
-
     .bubble {
-      max-width: 80%;
-      padding: 10px 14px;
+      max-width: 82%;
+      padding: 10px 15px;
       border-radius: 14px;
-      font-size: .85rem;
-      line-height: 1.5;
-      animation: bubbleIn .25s ease both;
+      font-size: .88rem;
+      line-height: 1.45;
+      animation: fadeIn .25s ease-out;
     }
-    @keyframes bubbleIn {
-      from { opacity: 0; transform: translateY(6px) scale(.97); }
-      to   { opacity: 1; transform: translateY(0)  scale(1); }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
     }
 
     .bubble.user {
       align-self: flex-end;
-      background: linear-gradient(135deg, var(--accent-dim), var(--accent));
+      background: linear-gradient(135deg, var(--accent), var(--accent-dim));
       color: #fff;
       border-bottom-right-radius: 4px;
     }
+
     .bubble.agent {
       align-self: flex-start;
       background: var(--glass-b);
@@ -209,7 +172,8 @@
       color: var(--text-1);
       border-bottom-left-radius: 4px;
     }
-    .bubble .bubble-label {
+
+    .bubble-label {
       font-size: .68rem;
       font-weight: 600;
       letter-spacing: .04em;
@@ -217,86 +181,105 @@
       margin-bottom: 4px;
       opacity: .65;
     }
-    .bubble.user  .bubble-label { color: rgba(255,255,255,.8); }
-    .bubble.agent .bubble-label { color: var(--teal); }
 
-    /* ── Mic button area ──────────────────────────────────────────── */
-    .mic-area {
-      padding: 24px 28px;
-      border-top: 1px solid var(--border);
+    /* ── Structured Cards (Doctors & Appointments) ───────────────── */
+    .info-card {
+      align-self: flex-start;
+      width: 90%;
+      background: rgba(15, 30, 53, 0.7);
+      border: 1px solid rgba(45, 212, 191, 0.3);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin: 4px 0;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+      animation: fadeIn .3s ease-out;
+    }
+
+    .info-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+
+    .info-card-title {
+      font-size: .82rem;
+      font-weight: 700;
+      color: var(--teal);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .info-badge {
+      font-size: .68rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.2);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .info-card-body {
+      font-size: .8rem;
+      color: var(--text-2);
+      line-height: 1.5;
+    }
+
+    .info-card-body strong {
+      color: var(--text-1);
+    }
+
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      color: var(--text-3);
+      font-size: .84rem;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 16px;
+      gap: 8px;
     }
 
-    /* Waveform canvas */
-    #waveform {
-      width: 100%;
-      height: 52px;
-      border-radius: 10px;
-      background: var(--glass);
+    .empty-state .icon { font-size: 28px; opacity: .4; }
+
+    /* ── Controls & Language selector ────────────────────────────── */
+    .controls {
+      padding: 12px 28px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(0,0,0,.2);
+      flex-wrap: wrap;
+    }
+
+    .lang-label { font-size: .78rem; font-weight: 600; color: var(--text-2); }
+
+    #lang-select {
+      background: var(--bg-1);
       border: 1px solid var(--border);
-      display: block;
-    }
-
-    .mic-row { display: flex; align-items: center; gap: 16px; }
-
-    /* Pulse rings behind the button */
-    .mic-wrapper {
-      position: relative;
-      width: 68px; height: 68px;
-      display: grid; place-items: center;
-    }
-    .mic-wrapper.recording::before,
-    .mic-wrapper.recording::after {
-      content: '';
-      position: absolute;
-      border-radius: 50%;
-      border: 2px solid var(--accent);
-      animation: ring 1.8s ease-out infinite;
-    }
-    .mic-wrapper.recording::after { animation-delay: .9s; }
-    @keyframes ring {
-      0%   { width: 68px; height: 68px; opacity: .8; }
-      100% { width: 120px; height: 120px; opacity: 0; }
-    }
-
-    #mic-btn {
-      width: 68px; height: 68px;
-      border-radius: 50%;
-      border: none;
+      border-radius: 8px;
+      color: var(--text-1);
+      padding: 6px 12px;
+      font-family: 'Inter', sans-serif;
+      font-size: .82rem;
+      outline: none;
       cursor: pointer;
-      background: linear-gradient(135deg, var(--accent-dim), var(--accent));
-      color: #fff;
-      font-size: 24px;
-      display: grid; place-items: center;
-      box-shadow: 0 6px 24px rgba(99,102,241,.4);
-      transition: transform .15s ease, box-shadow .15s ease, background .3s ease;
-      position: relative;
-      z-index: 1;
-    }
-    #mic-btn:hover  { transform: scale(1.06); box-shadow: 0 8px 30px rgba(99,102,241,.55); }
-    #mic-btn:active { transform: scale(.96); }
-    #mic-btn.recording {
-      background: linear-gradient(135deg, #e11d48, var(--danger));
-      box-shadow: 0 6px 24px rgba(244,63,94,.45);
-    }
-    #mic-btn:disabled {
-      opacity: .45; cursor: not-allowed;
-      transform: none; box-shadow: none;
+      flex: 1;
+      max-width: 240px;
     }
 
-    .mic-hint {
-      font-size: .75rem;
-      color: var(--text-3);
-      text-align: center;
-    }
+    #lang-select:focus { border-color: var(--accent); }
 
-    /* ── Language change button ───────────────────────────────────── */
     #lang-apply-btn {
-      padding: 8px 18px;
-      border-radius: 10px;
+      padding: 6px 16px;
+      border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--glass-b);
       color: var(--text-1);
@@ -306,11 +289,87 @@
       cursor: pointer;
       transition: background .2s, border-color .2s;
     }
+
     #lang-apply-btn:hover  { background: rgba(255,255,255,.1); border-color: var(--accent); }
     #lang-apply-btn:active { transform: scale(.97); }
 
-    /* ── Utility ──────────────────────────────────────────────────── */
-    .hidden { display: none !important; }
+    /* ── Mic & waveform area ──────────────────────────────────────── */
+    .mic-area {
+      padding: 18px 28px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      background: rgba(0,0,0,.15);
+    }
+
+    #waveform {
+      width: 100%;
+      height: 48px;
+      border-radius: 8px;
+      display: block;
+    }
+
+    .mic-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .mic-wrapper {
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+
+    .mic-wrapper.recording::before {
+      content: '';
+      position: absolute;
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      background: rgba(244,63,94,.25);
+      animation: ripple 1.4s ease-out infinite;
+    }
+
+    @keyframes ripple {
+      0%   { transform: scale(.8); opacity: 1; }
+      100% { transform: scale(1.6); opacity: 0; }
+    }
+
+    #mic-btn {
+      width: 58px; height: 58px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), var(--teal));
+      color: #fff;
+      font-size: 22px;
+      cursor: pointer;
+      display: grid; place-items: center;
+      box-shadow: 0 0 24px rgba(99,102,241,.45);
+      transition: transform .2s, box-shadow .2s, background .3s;
+      position: relative;
+      z-index: 1;
+    }
+
+    #mic-btn:hover {
+      transform: scale(1.06);
+      box-shadow: 0 0 32px rgba(99,102,241,.65);
+    }
+
+    #mic-btn:active { transform: scale(.95); }
+
+    #mic-btn.recording {
+      background: linear-gradient(135deg, var(--danger), #e11d48);
+      box-shadow: 0 0 24px rgba(244,63,94,.5);
+    }
+
+    .mic-hint {
+      font-size: .75rem;
+      color: var(--text-3);
+      text-align: center;
+      transition: color .2s;
+    }
   </style>
 </head>
 <body>
@@ -323,7 +382,7 @@
       <div class="avatar">🏥</div>
       <div>
         <div class="header-title">Aria — AI Clinic Receptionist</div>
-        <div class="header-sub">SmileCare Dental · Multilingual Voice Assistant</div>
+        <div class="header-sub">SmileCare Health & Dental · Multilingual Voice Assistant</div>
       </div>
     </div>
     <div class="status-badge idle" id="status-badge">
@@ -343,21 +402,22 @@
       <option value="kannada">ಕನ್ನಡ (Kannada)</option>
       <option value="marathi">मराठी (Marathi)</option>
       <option value="malayalam">മലയാളം (Malayalam)</option>
+      <option value="bengali">বাংলা (Bengali)</option>
     </select>
-    <button id="lang-apply-btn" title="Switch language for active session">Apply</button>
+    <button id="lang-apply-btn" title="Switch language for session">Apply</button>
   </div>
 
-  <!-- Transcript -->
+  <!-- Transcript Area -->
   <div class="transcript" id="transcript">
     <div class="empty-state" id="empty-state">
       <div class="icon">🎙️</div>
-      <p>Press the microphone button to start a conversation with Aria.</p>
+      <p>Tap the microphone to speak with Aria.</p>
     </div>
   </div>
 
   <!-- Mic area -->
   <div class="mic-area">
-    <canvas id="waveform" width="640" height="52"></canvas>
+    <canvas id="waveform" width="640" height="48"></canvas>
     <div class="mic-row">
       <div class="mic-wrapper" id="mic-wrapper">
         <button id="mic-btn" title="Start voice session">🎙️</button>
@@ -371,20 +431,31 @@
 <script>
 'use strict';
 
-// ── Config ────────────────────────────────────────────────────────────────
-const WS_PROTOCOL = location.protocol === 'https:' ? 'wss:' : 'ws:';
-const WS_URL      = `${WS_PROTOCOL}//${location.host}/ws/voice`;
-const LANG_API    = '/change-language';
+// ── Dynamic WebSocket URL ──────────────────────────────────────────────────
+function getWebSocketUrl() {
+  const loc = window.location;
+  if (!loc.host) return 'ws://127.0.0.1:8000/ws/voice';
+  const proto = loc.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${proto}//${loc.host}/ws/voice`;
+}
+
+const LANG_API = '/change-language';
 
 // ── State ─────────────────────────────────────────────────────────────────
-let ws              = null;
-let captureCtx      = null;  // AudioContext for mic capture (browser native rate)
-let playbackCtx     = null;  // AudioContext for playback (24 kHz)
-let workletNode     = null;
-let analyser        = null;
-let micStream       = null;
-let recording       = false;
-let nextPlayTime    = 0;     // scheduled playback cursor for seamless audio
+let ws               = null;
+let captureCtx       = null;  // AudioContext for mic capture
+let playbackCtx      = null;  // AudioContext for playback (24 kHz)
+let workletNode      = null;
+let scriptNode       = null;  // ScriptProcessorNode fallback
+let analyser         = null;
+let micStream        = null;
+let recording        = false;
+let isPlayingAria    = false; // Prevents acoustic feedback/self-interruption
+let nextPlayTime     = 0;     // Sequential playback cursor
+let activeSources    = [];    // Active AudioBufferSourceNodes to stop on interrupt
+let playbackEndTimer = null;
+let pcmChunkCount    = 0;
+let pcmBytesSent     = 0;
 
 // ── DOM refs ──────────────────────────────────────────────────────────────
 const micBtn        = document.getElementById('mic-btn');
@@ -406,8 +477,13 @@ function setStatus(state, label) {
 }
 
 // ── Transcript helpers ────────────────────────────────────────────────────
+let currentAgentBubble = null;
+let currentAgentText = '';
+let currentUserBubble = null;
+let currentUserText = '';
+
 function addBubble(role, text) {
-  if (emptyState) emptyState.remove();
+  if (emptyState && emptyState.parentNode) emptyState.remove();
   const wrap = document.createElement('div');
   wrap.className = `bubble ${role}`;
   const lbl  = document.createElement('div');
@@ -419,21 +495,133 @@ function addBubble(role, text) {
   wrap.appendChild(body);
   transcript.appendChild(wrap);
   transcript.scrollTop = transcript.scrollHeight;
+  return body;
+}
+
+function appendUserTranscript(text) {
+  if (!text) return;
+  currentAgentBubble = null;
+  currentAgentText = '';
+  if (!currentUserBubble || !currentUserBubble.parentNode) {
+    currentUserText = text;
+    currentUserBubble = addBubble('user', currentUserText);
+  } else {
+    if (text.startsWith(currentUserText)) {
+      currentUserText = text;
+    } else {
+      const lastChar = currentUserText.slice(-1);
+      const needSpace = lastChar && !/\s|[.,!?;:'"()/\-]/.test(lastChar) && !/\s|[.,!?;:'"()/\-]/.test(text[0]);
+      currentUserText += (needSpace ? ' ' : '') + text;
+    }
+    currentUserBubble.textContent = currentUserText;
+    transcript.scrollTop = transcript.scrollHeight;
+  }
+}
+
+function appendAgentTranscript(text) {
+  if (!text) return;
+  currentUserBubble = null;
+  currentUserText = '';
+  if (!currentAgentBubble || !currentAgentBubble.parentNode) {
+    currentAgentText = text;
+    currentAgentBubble = addBubble('agent', currentAgentText);
+  } else {
+    const lastChar = currentAgentText.slice(-1);
+    const needSpace = lastChar && !/\s|[.,!?;:'"()/\-]/.test(lastChar) && !/\s|[.,!?;:'"()/\-]/.test(text[0]);
+    currentAgentText += (needSpace ? ' ' : '') + text;
+    currentAgentBubble.textContent = currentAgentText;
+    transcript.scrollTop = transcript.scrollHeight;
+  }
+}
+
+function addDoctorCard(doc) {
+  if (emptyState && emptyState.parentNode) emptyState.remove();
+  const card = document.createElement('div');
+  card.className = 'info-card';
+  card.innerHTML = `
+    <div class="info-card-header">
+      <div class="info-card-title">👨‍⚕️ ${doc.name}</div>
+      <span class="info-badge">${doc.specialty}</span>
+    </div>
+    <div class="info-card-body">
+      <div><strong>Qualification:</strong> ${doc.qualification || ''}</div>
+      <div><strong>Fee:</strong> ₹${doc.consultation_fee} · <strong>Hours:</strong> ${doc.working_hours}</div>
+      <div><strong>Languages:</strong> ${doc.languages}</div>
+    </div>
+  `;
+  transcript.appendChild(card);
+  transcript.scrollTop = transcript.scrollHeight;
+}
+
+function addAppointmentCard(apt) {
+  if (emptyState && emptyState.parentNode) emptyState.remove();
+  const card = document.createElement('div');
+  card.className = 'info-card';
+  card.innerHTML = `
+    <div class="info-card-header">
+      <div class="info-card-title">📅 Appointment Confirmed</div>
+      <span class="info-badge">${apt.appointment_id || 'CONFIRMED'}</span>
+    </div>
+    <div class="info-card-body">
+      <div><strong>Patient:</strong> ${apt.patient_name} (${apt.phone})</div>
+      <div><strong>Doctor:</strong> ${apt.doctor_name} (${apt.specialty})</div>
+      <div><strong>Date & Time:</strong> ${apt.appointment_date} at ${apt.appointment_time}</div>
+      <div><strong>Clinic:</strong> ${apt.clinic || 'SmileCare Health & Dental'}</div>
+    </div>
+  `;
+  transcript.appendChild(card);
+  transcript.scrollTop = transcript.scrollHeight;
+}
+
+function addRescheduleCard(apt) {
+  if (emptyState && emptyState.parentNode) emptyState.remove();
+  const card = document.createElement('div');
+  card.className = 'info-card';
+  card.innerHTML = `
+    <div class="info-card-header">
+      <div class="info-card-title">🔄 Appointment Rescheduled</div>
+      <span class="info-badge">${apt.appointment_id || 'RESCHEDULED'}</span>
+    </div>
+    <div class="info-card-body">
+      <div><strong>Patient:</strong> ${apt.patient_name || 'Patient'}</div>
+      <div><strong>Doctor:</strong> ${apt.doctor_name || 'Doctor'} (${apt.specialty || ''})</div>
+      <div><strong>New Date & Time:</strong> ${apt.appointment_date} at ${apt.appointment_time}</div>
+      <div><strong>Status:</strong> Confirmed Rescheduled</div>
+    </div>
+  `;
+  transcript.appendChild(card);
+  transcript.scrollTop = transcript.scrollHeight;
+}
+
+function addCancelCard(apt) {
+  if (emptyState && emptyState.parentNode) emptyState.remove();
+  const card = document.createElement('div');
+  card.className = 'info-card';
+  card.innerHTML = `
+    <div class="info-card-header">
+      <div class="info-card-title">❌ Appointment Cancelled</div>
+      <span class="info-badge" style="background: rgba(239, 68, 68, 0.2); color: #f87171;">CANCELLED</span>
+    </div>
+    <div class="info-card-body">
+      <div><strong>Appointment ID:</strong> ${apt.appointment_id}</div>
+      <div><strong>Status:</strong> Successfully Cancelled</div>
+    </div>
+  `;
+  transcript.appendChild(card);
+  transcript.scrollTop = transcript.scrollHeight;
 }
 
 // ── Waveform animation ────────────────────────────────────────────────────
 const waveData = new Uint8Array(128);
-let rafId = null;
-
 function drawWave() {
-  rafId = requestAnimationFrame(drawWave);
+  requestAnimationFrame(drawWave);
   const W = waveCanvas.width, H = waveCanvas.height;
   waveCtx.clearRect(0, 0, W, H);
 
   if (analyser && recording) {
     analyser.getByteTimeDomainData(waveData);
     waveCtx.beginPath();
-    waveCtx.strokeStyle = '#6366f1';
+    waveCtx.strokeStyle = '#2dd4bf';
     waveCtx.lineWidth = 2;
     const step = W / waveData.length;
     for (let i = 0; i < waveData.length; i++) {
@@ -442,7 +630,6 @@ function drawWave() {
     }
     waveCtx.stroke();
   } else {
-    // Idle flatline
     waveCtx.beginPath();
     waveCtx.strokeStyle = 'rgba(99,102,241,.2)';
     waveCtx.lineWidth = 1.5;
@@ -456,47 +643,153 @@ drawWave();
 // ── Audio playback ────────────────────────────────────────────────────────
 function ensurePlaybackCtx() {
   if (!playbackCtx) {
-    playbackCtx = new AudioContext({ sampleRate: 24000 });
+    try {
+      playbackCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+    } catch (e) {
+      playbackCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
     nextPlayTime = 0;
+    console.log('[AUDIO] playback sampleRate:', playbackCtx.sampleRate);
   }
-  if (playbackCtx.state === 'suspended') playbackCtx.resume();
+  if (playbackCtx.state === 'suspended') {
+    playbackCtx.resume().catch(console.error);
+  }
+}
+
+function resetAriaPlaybackState() {
+  if (playbackEndTimer) {
+    clearTimeout(playbackEndTimer);
+    playbackEndTimer = null;
+  }
+  activeSources.forEach(src => {
+    try { src.stop(); } catch(e) {}
+  });
+  activeSources = [];
+  nextPlayTime = 0;
+  if (isPlayingAria) {
+    isPlayingAria = false;
+    console.log('[ARIA_PLAYBACK_END]');
+    console.log('[MIC_INPUT_ENABLED]');
+    console.log('[USER_INPUT_RE_ENABLED]');
+    if (recording) {
+      setStatus('listening', 'Listening');
+      micHint.textContent = 'Aria is listening — speak naturally';
+    }
+  }
+}
+
+function stopAllPlayback() {
+  resetAriaPlaybackState();
 }
 
 function playPCMChunk(base64Data) {
   ensurePlaybackCtx();
 
-  const raw     = atob(base64Data);
-  const bytes   = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  const binaryStr = atob(base64Data);
+  const numSamples = Math.floor(binaryStr.length / 2);
+  if (numSamples === 0) return;
 
-  // Int16 → Float32
-  const int16   = new Int16Array(bytes.buffer);
-  const float32 = new Float32Array(int16.length);
-  for (let i = 0; i < int16.length; i++) float32[i] = int16[i] / 32768.0;
+  const float32 = new Float32Array(numSamples);
+  for (let i = 0; i < numSamples; i++) {
+    // Little-endian 16-bit signed integer
+    const lo = binaryStr.charCodeAt(i * 2);
+    const hi = binaryStr.charCodeAt(i * 2 + 1);
+    let int16 = (hi << 8) | lo;
+    if (int16 >= 32768) int16 -= 65536;
+    float32[i] = int16 / 32768.0;
+  }
 
-  if (float32.length === 0) return;
-
-  const buffer  = playbackCtx.createBuffer(1, float32.length, 24000);
+  const buffer = playbackCtx.createBuffer(1, float32.length, 24000);
   buffer.getChannelData(0).set(float32);
 
-  const source  = playbackCtx.createBufferSource();
+  const source = playbackCtx.createBufferSource();
   source.buffer = buffer;
   source.connect(playbackCtx.destination);
 
-  // Schedule seamlessly after the previous chunk
-  const startAt = Math.max(playbackCtx.currentTime + 0.01, nextPlayTime);
+  // Sequential scheduling with 20ms safety lead
+  const now = playbackCtx.currentTime;
+  const startAt = Math.max(now + 0.02, nextPlayTime);
   source.start(startAt);
   nextPlayTime = startAt + buffer.duration;
+
+  if (!isPlayingAria) {
+    isPlayingAria = true;
+    console.log('[MIC_INPUT_DISABLED]');
+    console.log('[ARIA_PLAYBACK_START]');
+    setStatus('speaking', 'Speaking');
+  }
+
+  activeSources.push(source);
+
+  // Watchdog timer: ensure mic is always re-enabled after audio buffer completes
+  if (playbackEndTimer) {
+    clearTimeout(playbackEndTimer);
+  }
+  const remainingSec = Math.max(0.1, nextPlayTime - playbackCtx.currentTime);
+  playbackEndTimer = setTimeout(() => {
+    playbackEndTimer = null;
+    activeSources = [];
+    if (isPlayingAria) {
+      isPlayingAria = false;
+      console.log('[ARIA_PLAYBACK_END]');
+      console.log('[MIC_INPUT_ENABLED]');
+      if (recording) {
+        setStatus('listening', 'Listening');
+        micHint.textContent = 'Aria is listening — speak naturally';
+      }
+    }
+  }, Math.ceil(remainingSec * 1000) + 80);
+
+  source.onended = () => {
+    activeSources = activeSources.filter(s => s !== source);
+    if (activeSources.length === 0 && playbackCtx && playbackCtx.currentTime >= nextPlayTime - 0.05) {
+      if (playbackEndTimer) {
+        clearTimeout(playbackEndTimer);
+        playbackEndTimer = null;
+      }
+      if (isPlayingAria) {
+        isPlayingAria = false;
+        console.log('[ARIA_PLAYBACK_END]');
+        console.log('[MIC_INPUT_ENABLED]');
+        if (recording) {
+          setStatus('listening', 'Listening');
+          micHint.textContent = 'Aria is listening — speak naturally';
+        }
+      }
+    }
+  };
 }
 
-// ── Mic capture ───────────────────────────────────────────────────────────
+// ── Mic capture with guaranteed Web Audio rendering graph ────────────────
 async function startCapture() {
+  console.log('[MIC_PERMISSION_REQUEST]');
   micStream = await navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: true, noiseSuppression: true, sampleRate: 48000 }
+    audio: {
+      channelCount: 1,
+      echoCancellation: true,
+      noiseSuppression: false,
+      autoGainControl: true,
+    }
   });
+  console.log('[MIC_PERMISSION_GRANTED]');
+  console.log('[MIC_STREAM_STARTED]');
+  console.log('[GET_USER_MEDIA_SUCCESS]');
+  if (micStream.getAudioTracks().length > 0) {
+    const track = micStream.getAudioTracks()[0];
+    console.log('[MIC_TRACK_STATE]', track.readyState, 'muted:', track.muted);
+  }
+  console.log('[MIC] Microphone stream active');
 
-  captureCtx = new AudioContext();  // native browser rate
-  await captureCtx.audioWorklet.addModule('/static/audio-processor.js');
+  try {
+    captureCtx = new (window.AudioContext || window.webkitAudioContext)();
+  } catch (e) {
+    captureCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (captureCtx.state === 'suspended') {
+    await captureCtx.resume();
+  }
+  console.log('[AUDIO_CONTEXT_STARTED]');
+  console.log('[MIC] capture sampleRate:', captureCtx.sampleRate);
 
   const source = captureCtx.createMediaStreamSource(micStream);
 
@@ -505,102 +798,285 @@ async function startCapture() {
   analyser.fftSize = 256;
   source.connect(analyser);
 
-  workletNode = new AudioWorkletNode(captureCtx, 'audio-capture-processor');
-  source.connect(workletNode);
+  pcmChunkCount = 0;
+  pcmBytesSent  = 0;
 
-  // Receive downsampled Int16 chunks from the worklet → send over WebSocket
-  workletNode.port.onmessage = (e) => {
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(e.data);  // ArrayBuffer binary message
+  // Try AudioWorklet first; fall back to ScriptProcessor if needed
+  let workletReady = false;
+  if (captureCtx.audioWorklet) {
+    try {
+      await captureCtx.audioWorklet.addModule('/static/audio-processor.js');
+      workletNode = new AudioWorkletNode(captureCtx, 'audio-capture-processor');
+      source.connect(workletNode);
+
+      const silentGain = captureCtx.createGain();
+      silentGain.gain.value = 0;
+      workletNode.connect(silentGain);
+      silentGain.connect(captureCtx.destination);
+
+      workletNode.port.onmessage = (e) => {
+        if (!recording) return;
+        let pcmData;
+        let floatRms = null;
+        let floatPeak = null;
+        if (e.data instanceof ArrayBuffer) {
+          pcmData = e.data;
+        } else if (e.data && e.data.pcm) {
+          pcmData = e.data.pcm;
+          floatRms = e.data.floatRms;
+          floatPeak = e.data.floatPeak;
+        } else {
+          return;
+        }
+
+        if (pcmChunkCount === 0 || pcmChunkCount % 50 === 0) {
+          console.log('[USER_PCM_CAPTURED]', pcmData.byteLength, 'bytes');
+          console.log('[USER_PCM_SIZE]', pcmData.byteLength);
+        }
+
+        const int16Array = new Int16Array(pcmData);
+        let sumSq = 0;
+        let peak = 0;
+        for (let i = 0; i < int16Array.length; i++) {
+          const abs = Math.abs(int16Array[i]);
+          if (abs > peak) peak = abs;
+          sumSq += int16Array[i] * int16Array[i];
+        }
+        const rms = Math.sqrt(sumSq / int16Array.length);
+
+        if (pcmChunkCount === 1 || pcmChunkCount % 25 === 0) {
+          if (floatRms !== null) {
+            console.log(`[MIC_FLOAT_LEVEL] rms=${floatRms.toFixed(5)}, peak=${floatPeak.toFixed(5)}`);
+          }
+          console.log(`[PCM_LEVEL] rms=${rms.toFixed(1)}, peak=${peak}`);
+        }
+
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          if (!isPlayingAria) {
+            ws.send(pcmData);
+            pcmChunkCount++;
+            pcmBytesSent += pcmData.byteLength;
+            if (pcmChunkCount === 1 || pcmChunkCount % 25 === 0) {
+              console.log(`[USER_PCM_FORWARDED] chunk #${pcmChunkCount} (${pcmData.byteLength} bytes)`);
+              console.log(`[WS_AUDIO_SENT] chunk #${pcmChunkCount} (${pcmData.byteLength} bytes)`);
+            }
+          }
+        }
+      };
+      workletReady = true;
+      console.log('[MIC_PROCESSOR_STARTED]');
+      console.log('[MIC_INPUT_ENABLED]');
+      console.log('[MIC] AudioWorklet active');
+    } catch (err) {
+      console.warn('[MIC] AudioWorklet init failed, falling back to ScriptProcessor:', err);
     }
-  };
+  }
+
+  if (!workletReady) {
+    // Universal ScriptProcessor fallback
+    const bufferSize = 4096;
+    scriptNode = captureCtx.createScriptProcessor(bufferSize, 1, 1);
+    let phase = 0.0;
+    const CHUNK_SAMPLES = 320;
+    const pcmBuffer = [];
+
+    scriptNode.onaudioprocess = (e) => {
+      const input = e.inputBuffer.getChannelData(0);
+      const nativeRate = captureCtx.sampleRate;
+      const ratio = nativeRate / 16000.0;
+      let srcIdx = phase;
+
+      while (srcIdx < input.length) {
+        const lo = Math.floor(srcIdx);
+        const hi = Math.min(lo + 1, input.length - 1);
+        const frac = srcIdx - lo;
+        const sample = input[lo] + frac * (input[hi] - input[lo]);
+        const clamped = Math.max(-1.0, Math.min(1.0, sample));
+        const int16 = clamped < 0 ? Math.round(clamped * 32768) : Math.round(clamped * 32767);
+        pcmBuffer.push(int16);
+        srcIdx += ratio;
+      }
+
+      phase = srcIdx - input.length;
+
+      while (pcmBuffer.length >= CHUNK_SAMPLES) {
+        const chunk = new Int16Array(pcmBuffer.splice(0, CHUNK_SAMPLES));
+        if (recording) {
+          if (pcmChunkCount === 0 || pcmChunkCount % 50 === 0) {
+            console.log('[USER_PCM_CAPTURED]', chunk.buffer.byteLength, 'bytes');
+            console.log('[USER_PCM_SIZE]', chunk.buffer.byteLength);
+          }
+
+          let sumSq = 0;
+          let peak = 0;
+          for (let i = 0; i < chunk.length; i++) {
+            const abs = Math.abs(chunk[i]);
+            if (abs > peak) peak = abs;
+            sumSq += chunk[i] * chunk[i];
+          }
+          const rms = Math.sqrt(sumSq / chunk.length);
+
+          if (pcmChunkCount === 1 || pcmChunkCount % 25 === 0) {
+            console.log(`[PCM_LEVEL] rms=${rms.toFixed(1)}, peak=${peak}`);
+          }
+
+          if (ws && ws.readyState === WebSocket.OPEN && !isPlayingAria) {
+            ws.send(chunk.buffer);
+            pcmChunkCount++;
+            pcmBytesSent += chunk.buffer.byteLength;
+            if (pcmChunkCount === 1 || pcmChunkCount % 25 === 0) {
+              console.log(`[USER_PCM_FORWARDED] chunk #${pcmChunkCount} (${chunk.buffer.byteLength} bytes)`);
+              console.log(`[WS_AUDIO_SENT] chunk #${pcmChunkCount} (${chunk.buffer.byteLength} bytes)`);
+            }
+          }
+        }
+      }
+    };
+
+    source.connect(scriptNode);
+    const silentGain = captureCtx.createGain();
+    silentGain.gain.value = 0;
+    scriptNode.connect(silentGain);
+    silentGain.connect(captureCtx.destination);
+    console.log('[MIC_PROCESSOR_STARTED]');
+    console.log('[MIC_INPUT_ENABLED]');
+    console.log('[MIC] ScriptProcessor fallback active');
+  }
 }
 
 function stopCapture() {
-  if (workletNode) { workletNode.disconnect(); workletNode = null; }
-  if (analyser)    { analyser.disconnect();    analyser    = null; }
-  if (captureCtx)  { captureCtx.close();       captureCtx  = null; }
-  if (micStream)   { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+  if (workletNode) { try { workletNode.disconnect(); } catch(e) {} workletNode = null; }
+  if (scriptNode)  { try { scriptNode.disconnect();  } catch(e) {} scriptNode  = null; }
+  if (analyser)    { try { analyser.disconnect();    } catch(e) {} analyser    = null; }
+  if (captureCtx)  { try { captureCtx.close();       } catch(e) {} captureCtx  = null; }
+  if (micStream)   { try { micStream.getTracks().forEach(t => t.stop()); } catch(e) {} micStream = null; }
 }
 
 // ── WebSocket ─────────────────────────────────────────────────────────────
 function connectWebSocket() {
-  ws = new WebSocket(WS_URL);
+  const wsUrl = getWebSocketUrl();
+  console.log('[WS_CONNECTING]', wsUrl);
+  ws = new WebSocket(wsUrl);
   ws.binaryType = 'arraybuffer';
 
   ws.onopen = () => {
-    setStatus('connecting', 'Connecting…');
+    console.log('[WS_CONNECTED]');
+    console.log('[WEBSOCKET] WebSocket connected to', wsUrl);
+    setStatus('connecting', 'Connecting to Gemini…');
     micHint.textContent = 'Connecting to Aria…';
   };
 
   ws.onmessage = (e) => {
-    const msg = JSON.parse(e.data);
+    try {
+      const msg = JSON.parse(e.data);
 
-    switch (msg.type) {
-      case 'status':
-        setStatus('connected', 'Connected');
-        micHint.textContent = 'Aria is listening — speak naturally';
-        micBtn.disabled = false;
-        break;
+      switch (msg.type) {
+        case 'status':
+          console.log('[GEMINI] Gemini Live session connected, language:', msg.language);
+          setStatus('connected', 'Connected');
+          micHint.textContent = 'Aria is ready — speak naturally';
+          break;
 
-      case 'audio':
-        setStatus('speaking', 'Speaking');
-        playPCMChunk(msg.data);
-        break;
+        case 'audio':
+          console.log('[GENAI_RESPONSE_AUDIO] received audio chunk');
+          playPCMChunk(msg.data);
+          break;
 
-      case 'transcript_in':
-        if (msg.text) addBubble('user', msg.text);
-        setStatus('listening', 'Listening');
-        break;
+        case 'transcript_in':
+        case 'user_transcript':
+          console.log('[GENAI_USER_TRANSCRIPT]', msg.text);
+          if (msg.text) {
+            appendUserTranscript(msg.text);
+            setStatus('listening', 'Listening');
+          }
+          break;
 
-      case 'transcript_out':
-        if (msg.text) addBubble('agent', msg.text);
-        break;
+        case 'transcript_out':
+        case 'aria_transcript':
+          console.log('[GENAI_RESPONSE_TEXT]', msg.text);
+          if (msg.text) {
+            appendAgentTranscript(msg.text);
+          }
+          break;
 
-      case 'turn_complete':
-        setStatus('connected', 'Listening');
-        break;
+        case 'tool_call':
+          if (msg.name === 'search_doctors' && msg.result && msg.result.doctors) {
+            msg.result.doctors.slice(0, 2).forEach(addDoctorCard);
+          } else if (msg.name === 'book_appointment' && msg.result && msg.result.ok) {
+            addAppointmentCard(msg.result);
+          } else if (msg.name === 'reschedule_appointment' && msg.result && msg.result.ok) {
+            addRescheduleCard(msg.result);
+          } else if (msg.name === 'cancel_appointment' && msg.result && msg.result.ok) {
+            addCancelCard(msg.result);
+          }
+          break;
 
-      case 'interrupted':
-        nextPlayTime = 0;  // discard buffered playback
-        setStatus('listening', 'Listening');
-        break;
+        case 'turn_complete':
+        case 'generation_complete':
+          console.log('[TURN_COMPLETE]', msg.type);
+          currentAgentBubble = null;
+          currentAgentText = '';
+          currentUserBubble = null;
+          currentUserText = '';
+          if (!isPlayingAria && recording) {
+            setStatus('listening', 'Listening');
+            micHint.textContent = 'Aria is listening — speak naturally';
+          }
+          break;
 
-      case 'language_changed': {
-        const langName = msg.language_name || msg.language || 'Selected language';
-        addBubble('agent', `[${langName} selected — ready]`);
-        setStatus('connected', 'Listening');
-        micHint.textContent = `Aria is listening in ${langName} — speak naturally`;
-        langApplyBtn.disabled = false;
-        langApplyBtn.textContent = 'Apply';
-        break;
+        case 'interrupted':
+          console.log('[TURN_COMPLETE] interrupted — flushing audio');
+          currentAgentBubble = null;
+          currentAgentText = '';
+          currentUserBubble = null;
+          currentUserText = '';
+          stopAllPlayback();
+          setStatus('listening', 'Listening');
+          break;
+
+        case 'language_changed': {
+          const langName = msg.language_name || msg.language || 'Selected language';
+          addBubble('agent', `[${langName} selected — ready]`);
+          if (!isPlayingAria && recording) {
+            setStatus('listening', 'Listening');
+            micHint.textContent = `Aria is listening in ${langName} — speak naturally`;
+          }
+          langApplyBtn.disabled = false;
+          langApplyBtn.textContent = 'Apply';
+          break;
+        }
+
+        case 'language_error': {
+          addBubble('agent', `[Language switch failed: ${msg.error || 'Unknown error'}]`);
+          setStatus('connected', 'Listening');
+          langApplyBtn.disabled = false;
+          langApplyBtn.textContent = 'Apply';
+          break;
+        }
+
+        case 'error':
+          console.error('[ERROR] Gemini/Server error:', msg.message);
+          setStatus('error', 'Error');
+          micHint.textContent = `Connection error: ${msg.message || 'Error'}. Tap microphone to retry.`;
+          langApplyBtn.disabled = false;
+          langApplyBtn.textContent = 'Apply';
+          break;
       }
-
-      case 'language_error': {
-        addBubble('agent', `[Language switch failed: ${msg.error || 'Unknown error'}]`);
-        setStatus('connected', 'Listening');
-        langApplyBtn.disabled = false;
-        langApplyBtn.textContent = 'Apply';
-        break;
-      }
-
-      case 'error':
-        setStatus('error', 'Error');
-        micHint.textContent = `Error: ${msg.message}`;
-        langApplyBtn.disabled = false;
-        langApplyBtn.textContent = 'Apply';
-        break;
+    } catch (parseErr) {
+      console.error('[ERROR] Failed parsing WS message:', parseErr);
     }
   };
 
-  ws.onerror = () => {
+  ws.onerror = (err) => {
+    console.error('[ERROR] WebSocket error:', err);
     setStatus('error', 'Connection error');
-    micHint.textContent = 'Could not connect to Aria. Is the server running?';
+    micHint.textContent = 'Could not connect to Aria. Tap microphone to retry.';
     langApplyBtn.disabled = false;
     langApplyBtn.textContent = 'Apply';
   };
 
   ws.onclose = () => {
+    console.log('[WS] browser disconnected');
     setStatus('idle', 'Disconnected');
     micHint.textContent = 'Session ended. Click mic to reconnect.';
     langApplyBtn.disabled = false;
@@ -612,13 +1088,13 @@ function connectWebSocket() {
 // ── Session control ───────────────────────────────────────────────────────
 async function startSession() {
   recording = true;
+  ensurePlaybackCtx();
   micBtn.classList.add('recording');
   micWrapper.classList.add('recording');
   micBtn.textContent = '⏹️';
   micBtn.title = 'Stop session';
-  micBtn.disabled = true;
   setStatus('connecting', 'Connecting…');
-  micHint.textContent = 'Requesting microphone…';
+  micHint.textContent = 'Requesting microphone access…';
 
   try {
     await startCapture();
@@ -626,12 +1102,11 @@ async function startSession() {
   } catch (err) {
     console.error('startSession error:', err);
     setStatus('error', 'Error');
-    micHint.textContent = `Microphone error: ${err.message}`;
+    micHint.textContent = `Microphone error: ${err.message || err.name || 'Access denied'}. Click to retry.`;
     recording = false;
     micBtn.classList.remove('recording');
     micWrapper.classList.remove('recording');
     micBtn.textContent = '🎙️';
-    micBtn.disabled = false;
   }
 }
 
@@ -641,10 +1116,9 @@ function stopSession() {
   micWrapper.classList.remove('recording');
   micBtn.textContent = '🎙️';
   micBtn.title = 'Start voice session';
-  micBtn.disabled = false;
   setStatus('idle', 'Idle');
   micHint.textContent = 'Click the microphone to connect to Aria';
-  nextPlayTime = 0;
+  stopAllPlayback();
 
   stopCapture();
   if (ws && ws.readyState === WebSocket.OPEN) ws.close();
@@ -653,6 +1127,8 @@ function stopSession() {
 
 // ── Events ────────────────────────────────────────────────────────────────
 micBtn.addEventListener('click', () => {
+  console.log('[MIC_CLICK]');
+  console.log('[UI_MIC_CLICK]');
   if (!recording) startSession();
   else            stopSession();
 });
@@ -664,12 +1140,10 @@ langApplyBtn.addEventListener('click', async () => {
   langApplyBtn.disabled = true;
   langApplyBtn.textContent = 'Switching…';
 
-  // If WebSocket is active, send live control message
   if (ws && ws.readyState === WebSocket.OPEN) {
     addBubble('agent', `[Switching to ${selectedText}…]`);
     ws.send(JSON.stringify({ type: 'change_language', language: lang }));
 
-    // Fallback safety timeout (4s) so the button is never stuck
     setTimeout(() => {
       if (langApplyBtn.disabled && langApplyBtn.textContent === 'Switching…') {
         langApplyBtn.disabled = false;
@@ -677,7 +1151,6 @@ langApplyBtn.addEventListener('click', async () => {
       }
     }, 4000);
   } else {
-    // Session is idle; update server default for next session via REST
     try {
       const res = await fetch(LANG_API, {
         method: 'POST',
@@ -702,7 +1175,6 @@ langApplyBtn.addEventListener('click', async () => {
     }
   }
 });
-
 </script>
 </body>
 </html>

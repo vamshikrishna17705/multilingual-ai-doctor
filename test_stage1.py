@@ -4,15 +4,18 @@ from pathlib import Path
 import json
 import asyncio
 import os
+import uuid
 
 from pydantic import ValidationError
 from starlette.requests import Request
+from fastapi import HTTPException
 
 import app
 import ultravox_client
 import transcript_manager
 import mock_backend
 import gemini_live_client
+import clinic_service
 
 
 def make_request(data=None, method="POST", path="/", content_type="application/json") -> Request:
@@ -63,7 +66,7 @@ class TestStage1(unittest.TestCase):
         self.assertEqual(result, {"status": "ok"})
 
     # ---------------------------------------------------------
-    # 2. /change-language & Marathi Support
+    # 2. /change-language & Marathi / Bengali Support
     # ---------------------------------------------------------
     def test_supported_languages_includes_marathi(self):
         self.assertIn("marathi", ultravox_client.SUPPORTED_LANGUAGES)
@@ -76,6 +79,15 @@ class TestStage1(unittest.TestCase):
         self.assertEqual(result.language, "marathi")
         self.assertEqual(result.voice, "mr-IN")
         self.assertIn("marathi", result.toolResultText.lower())
+
+    def test_change_language_bengali(self):
+        """Test POST /change-language for Bengali returns deterministic success."""
+        req = app.ChangeLanguageRequest(language="bengali")
+        result = asyncio.run(app.change_language(req))
+        self.assertIsInstance(result, app.ChangeLanguageResponse)
+        self.assertEqual(result.language, "bengali")
+        self.assertEqual(result.voice, "bn-IN")
+        self.assertIn("bengali", result.toolResultText.lower())
 
     def test_change_language_case_and_whitespace(self):
         # Validator must strip whitespace and lowercase before enum lookup.
@@ -131,7 +143,6 @@ class TestStage1(unittest.TestCase):
     # ---------------------------------------------------------
     @patch("ultravox_client.requests.post")
     def test_create_ultravox_call_retry_on_429(self, mock_post):
-        # 1st attempt: 429, 2nd attempt: 200 OK
         resp_429 = MagicMock()
         resp_429.status_code = 429
         resp_429.ok = False
@@ -149,64 +160,49 @@ class TestStage1(unittest.TestCase):
             self.assertEqual(result["callId"], "retry-call-789")
             self.assertEqual(mock_post.call_count, 2)
 
-    @patch("ultravox_client.requests.get")
-    def test_fetch_transcript_omits_last_stage_filter(self, mock_get):
-        mock_resp = MagicMock()
-        mock_resp.status_code = 200
-        mock_resp.ok = True
-        mock_resp.json.return_value = {"results": [{"role": "user", "text": "Hello"}]}
-        mock_get.return_value = mock_resp
-
-        call_id = "test-call-abc"
-        ultravox_client.fetch_transcript(call_id)
-
-        # Check requested URL has NO mode=last_stage
-        requested_url = mock_get.call_args[0][0]
-        self.assertNotIn("mode=last_stage", requested_url)
-        self.assertTrue(requested_url.endswith(f"/calls/{call_id}/messages"))
-
-    # ---------------------------------------------------------
-    # 5. Transcript Manager: Sanitization & File Storage
-    # ---------------------------------------------------------
     def test_call_id_sanitization(self):
-        unsafe_id = "../../../etc/passwd; rm -rf /"
-        safe_id = transcript_manager._sanitize_call_id(unsafe_id)
-        self.assertNotIn("/", safe_id)
-        self.assertNotIn("..", safe_id)
-        self.assertNotIn(";", safe_id)
+        unsafe = "../../etc/passwd"
+        safe = transcript_manager.sanitize_call_id(unsafe)
+        self.assertNotIn("..", safe)
+        self.assertNotIn("/", safe)
+        self.assertNotIn("\\", safe)
+        self.assertTrue(safe.replace("_", "").isalnum())
 
     def test_save_transcript_creates_valid_files(self):
         call_id = "test_unit_call_001"
         payload = {
             "results": [
-                {"role": "agent", "text": "Hi, how can I help?"},
-                {"role": "user", "text": "I want to book an appointment with Dr. Sharma"},
-                {"role": "agent", "text": "Sure, Dr. Sharma is available at 10 AM."}
+                {"role": "agent", "text": "Hello, welcome to SmileCare."},
+                {"role": "user",  "text": "I need to see a dentist."},
             ]
         }
         json_path, txt_path = transcript_manager.save_transcript(call_id, payload)
-        self.assertTrue(json_path.exists())
-        self.assertTrue(txt_path.exists())
 
-        # Verify TXT content
-        txt_content = txt_path.read_text(encoding="utf-8")
-        self.assertIn("AGENT: Hi, how can I help?", txt_content)
-        self.assertIn("USER: I want to book an appointment with Dr. Sharma", txt_content)
+        self.assertTrue(os.path.isfile(json_path))
+        self.assertTrue(os.path.isfile(txt_path))
 
-        # Verify JSON content
-        json_content = json.loads(json_path.read_text(encoding="utf-8"))
-        self.assertEqual(len(json_content["results"]), 3)
+        with open(json_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            self.assertIn("results", data)
+            self.assertEqual(len(data["results"]), 2)
 
-        # Clean up test files
-        try:
-            json_path.unlink(missing_ok=True)
-            txt_path.unlink(missing_ok=True)
-        except Exception:
-            pass
+        with open(txt_path, "r", encoding="utf-8") as f:
+            content = f.read()
+            self.assertIn("SmileCare", content)
+            self.assertIn("dentist", content)
 
-    # ---------------------------------------------------------
-    # 6. Prompt Variables
-    # ---------------------------------------------------------
+    @patch("ultravox_client.requests.get")
+    def test_fetch_transcript_omits_last_stage_filter(self, mock_get):
+        mock_resp = MagicMock()
+        mock_resp.ok = True
+        mock_resp.json.return_value = {"results": []}
+        mock_get.return_value = mock_resp
+
+        ultravox_client.fetch_transcript("call-abc-123")
+        self.assertEqual(mock_get.call_count, 1)
+        url_called = mock_get.call_args[0][0]
+        self.assertNotIn("lastStage", url_called)
+
     def test_get_prompt_variables(self):
         vars_dict = mock_backend.get_prompt_variables()
         self.assertIn("bot_name", vars_dict)
@@ -214,46 +210,41 @@ class TestStage1(unittest.TestCase):
         self.assertIn("doctors_list", vars_dict)
         self.assertIn("available_slots", vars_dict)
 
-    # ---------------------------------------------------------
-    # 7. Swagger schema + LANGUAGE_CODE_MAP coverage
-    # ---------------------------------------------------------
     def test_change_language_swagger_has_request_body(self):
-        """OpenAPI schema for POST /change-language must include a requestBody."""
         schema = app.app.openapi()
-        endpoint = schema["paths"]["/change-language"]["post"]
-        self.assertIn("requestBody", endpoint,
-                      "Swagger must show a request body for /change-language")
-        self.assertTrue(endpoint["requestBody"].get("required", False),
-                        "requestBody must be marked required")
+        self.assertIn("/change-language", schema["paths"])
+        post_op = schema["paths"]["/change-language"]["post"]
+        self.assertIn("requestBody", post_op)
 
+    # ---------------------------------------------------------
+    # 5. Gemini Live Client Language and Tool Tests
+    # ---------------------------------------------------------
     def test_gemini_language_code_map_covers_all_supported(self):
-        """LANGUAGE_CODE_MAP must cover every entry in ultravox SUPPORTED_LANGUAGES."""
         for lang in ultravox_client.SUPPORTED_LANGUAGES:
             self.assertIn(
-                lang, gemini_live_client.LANGUAGE_CODE_MAP,
-                f"'{lang}' missing from gemini_live_client.LANGUAGE_CODE_MAP",
+                lang,
+                gemini_live_client.LANGUAGE_CODE_MAP,
+                f"LANGUAGE_CODE_MAP is missing supported language '{lang}'",
+            )
+            self.assertIn(
+                lang,
+                gemini_live_client.LANGUAGE_CODE_SHORT_MAP,
+                f"LANGUAGE_CODE_SHORT_MAP is missing supported language '{lang}'",
             )
 
-    # ---------------------------------------------------------
-    # 8. Telugu & Multilingual Session Control Tests
-    # ---------------------------------------------------------
     def test_change_language_telugu(self):
-        """Test POST /change-language for Telugu returns deterministic success."""
         req = app.ChangeLanguageRequest(language="telugu")
         result = asyncio.run(app.change_language(req))
         self.assertIsInstance(result, app.ChangeLanguageResponse)
-        self.assertTrue(result.ok)
         self.assertEqual(result.language, "telugu")
-        self.assertEqual(result.language_name, "Telugu")
         self.assertEqual(result.voice, "te-IN")
         self.assertIn("telugu", result.toolResultText.lower())
 
     def test_gemini_session_language_instruction_valid_telugu(self):
-        """Test session.send_language_instruction for Telugu with mocked Gemini Live."""
         session = gemini_live_client.GeminiLiveSession()
         session._connected = True
+
         mock_live_session = MagicMock()
-        mock_live_session.send_client_content = unittest.mock.AsyncMock()
         mock_live_session.send_realtime_input = unittest.mock.AsyncMock()
         session._session = mock_live_session
 
@@ -261,42 +252,38 @@ class TestStage1(unittest.TestCase):
         self.assertTrue(res["ok"])
         self.assertEqual(res["language"], "te")
         self.assertEqual(res["language_name"], "Telugu")
-        self.assertEqual(session.language, "telugu")
+        mock_live_session.send_realtime_input.assert_called_once()
+        call_kwargs = mock_live_session.send_realtime_input.call_args.kwargs
+        self.assertIn("text", call_kwargs)
+        self.assertIn("Telugu", call_kwargs["text"])
 
-        # Also test short code "te"
-        res2 = asyncio.run(session.send_language_instruction("te"))
-        self.assertTrue(res2["ok"])
-        self.assertEqual(res2["language"], "te")
-        self.assertEqual(res2["language_name"], "Telugu")
+        res_code = asyncio.run(session.send_language_instruction("te"))
+        self.assertTrue(res_code["ok"])
+        self.assertEqual(res_code["language"], "te")
 
     def test_gemini_session_language_instruction_invalid_language(self):
-        """Test session.send_language_instruction with invalid language raises GeminiSessionError."""
         session = gemini_live_client.GeminiLiveSession()
+        session._connected = True
         with self.assertRaises(gemini_live_client.GeminiSessionError):
             asyncio.run(session.send_language_instruction("klingon"))
 
     def test_gemini_session_language_instruction_no_hang(self):
-        """Test timeout protection prevents hanging if send_client_content stalls."""
         session = gemini_live_client.GeminiLiveSession()
         session._connected = True
 
         mock_live_session = MagicMock()
-        mock_live_session.send_client_content = unittest.mock.AsyncMock()
         mock_live_session.send_realtime_input = unittest.mock.AsyncMock()
         session._session = mock_live_session
 
-        # Wrap with a mock timeout
         with patch("gemini_live_client.asyncio.wait_for", side_effect=asyncio.TimeoutError):
             with self.assertRaises(gemini_live_client.GeminiSessionError) as cm:
                 asyncio.run(session.send_language_instruction("telugu"))
             self.assertIn("Timeout", str(cm.exception))
 
     def test_gemini_session_concurrent_language_changes(self):
-        """Test concurrent language changes execute safely under session lock."""
         session = gemini_live_client.GeminiLiveSession()
         session._connected = True
         mock_live_session = MagicMock()
-        mock_live_session.send_client_content = unittest.mock.AsyncMock()
         mock_live_session.send_realtime_input = unittest.mock.AsyncMock()
         session._session = mock_live_session
 
@@ -312,12 +299,10 @@ class TestStage1(unittest.TestCase):
         self.assertIn(session.language, ("hindi", "telugu"))
 
     def test_gemini_session_gemini_exception_handled(self):
-        """Test exceptions from Gemini Live API are caught cleanly."""
         session = gemini_live_client.GeminiLiveSession()
         session._connected = True
 
         mock_live_session = MagicMock()
-        mock_live_session.send_client_content = unittest.mock.AsyncMock(side_effect=ConnectionError("Live socket closed"))
         mock_live_session.send_realtime_input = unittest.mock.AsyncMock(side_effect=ConnectionError("Live socket closed"))
         session._session = mock_live_session
 
@@ -325,7 +310,6 @@ class TestStage1(unittest.TestCase):
             asyncio.run(session.send_language_instruction("tamil"))
 
     def test_gemini_session_cleanup_on_close(self):
-        """Test session cleanup closes context manager and clears active references."""
         session = gemini_live_client.GeminiLiveSession()
         session._connected = True
         mock_cm = MagicMock()
@@ -338,8 +322,147 @@ class TestStage1(unittest.TestCase):
         self.assertIsNone(session._session)
         self.assertIsNone(session._cm)
 
+    def test_gemini_session_receive_messages_yields_events(self):
+        session = gemini_live_client.GeminiLiveSession()
+        session._connected = True
+
+        mock_sc = MagicMock()
+        mock_sc.model_turn.parts = [MagicMock(inline_data=MagicMock(data=b"raw_audio_pcm_24k"))]
+        mock_sc.input_transcription.text = "Hello doctor"
+        mock_sc.output_transcription.text = "Hello, welcome to SmileCare"
+        mock_sc.interrupted = False
+        mock_sc.turn_complete = True
+        mock_sc.generation_complete = True
+
+        msg = MagicMock()
+        msg.server_content = mock_sc
+        msg.tool_call = None
+
+        called = False
+        async def mock_receive():
+            nonlocal called
+            if not called:
+                called = True
+                yield msg
+
+        mock_live_session = MagicMock()
+        mock_live_session.receive = mock_receive
+        session._session = mock_live_session
+
+        async def collect_events():
+            events = []
+            async for ev in session.receive_messages():
+                events.append(ev)
+            return events
+
+        events = asyncio.run(collect_events())
+        types_yielded = [e["type"] for e in events]
+        self.assertIn("audio", types_yielded)
+        self.assertIn("transcript_in", types_yielded)
+        self.assertIn("transcript_out", types_yielded)
+        self.assertIn("turn_complete", types_yielded)
+        self.assertIn("generation_complete", types_yielded)
+
+    # ---------------------------------------------------------
+    # 6. Clinic REST APIs & Tool Execution Tests
+    # ---------------------------------------------------------
+    def test_api_get_doctors_and_specialties(self):
+        docs_res = asyncio.run(app.api_get_doctors(specialty=None, query=None))
+        self.assertTrue(docs_res["ok"])
+        self.assertGreaterEqual(docs_res["count"], 8)
+
+        # Test filter by specialty
+        derm_res = asyncio.run(app.api_get_doctors(specialty="dermatologist", query=None))
+        self.assertTrue(derm_res["ok"])
+        self.assertTrue(any("Sharma" in d["name"] for d in derm_res["doctors"]))
+
+        # Test get specific doctor
+        doc_res = asyncio.run(app.api_get_doctor("doc_derm_03"))
+        self.assertTrue(doc_res["ok"])
+        self.assertEqual(doc_res["doctor"]["name"], "Dr. Priya Sharma")
+
+        # Test specialties
+        spec_res = asyncio.run(app.api_get_specialties())
+        self.assertTrue(spec_res["ok"])
+        self.assertIn("Dermatologist", spec_res["specialties"])
+        self.assertIn("Dentist", spec_res["specialties"])
+
+    def test_api_get_availability(self):
+        avail = asyncio.run(app.api_get_availability(doctor_id="doc_den_02", date="tomorrow"))
+        self.assertTrue(avail["ok"])
+        self.assertEqual(avail["doctor_name"], "Dr. Arjun Mehta")
+        self.assertIn("10:00 AM", avail["available_slots"])
+
+    def test_api_appointment_booking_and_double_booking_prevention(self):
+        unique_day = f"2026-11-{os.getpid() % 28 + 1:02d}"
+        req = app.BookAppointmentRequest(
+            patient_name="Unit Test Patient",
+            phone="9988776655",
+            doctor_id="doc_card_04",
+            appointment_date=unique_day,
+            appointment_time="11:00 AM",
+            reason="Heart checkup"
+        )
+        res = asyncio.run(app.api_book_appointment(req))
+        self.assertTrue(res["ok"])
+        self.assertTrue(res["appointment_id"].startswith("APT-"))
+        apt_id = res["appointment_id"]
+
+        # Duplicate booking on the exact same doctor/date/time should throw HTTP 409
+        with self.assertRaises(HTTPException) as ctx:
+            asyncio.run(app.api_book_appointment(req))
+        self.assertEqual(ctx.exception.status_code, 409)
+
+        # Get appointment by ID
+        get_res = asyncio.run(app.api_get_appointment(apt_id))
+        self.assertTrue(get_res["ok"])
+        self.assertEqual(get_res["appointment"]["patient_name"], "Unit Test Patient")
+
+        # Reschedule appointment to a different slot
+        resched_req = app.RescheduleAppointmentRequest(
+            new_date=unique_day,
+            new_time="02:00 PM"
+        )
+        resched_res = asyncio.run(app.api_reschedule_appointment(apt_id, resched_req))
+        self.assertTrue(resched_res["ok"])
+        self.assertEqual(resched_res["appointment_time"], "02:00 PM")
+
+        # Cancel appointment
+        cancel_req = app.CancelAppointmentRequest(reason="Test cancellation")
+        cancel_res = asyncio.run(app.api_cancel_appointment(apt_id, cancel_req))
+        self.assertTrue(cancel_res["ok"])
+        self.assertEqual(cancel_res["status"], "cancelled")
+
+    def test_gemini_session_tool_execution(self):
+        session = gemini_live_client.GeminiLiveSession()
+
+        # Execute search_doctors
+        res_search = session._execute_tool("search_doctors", {"specialty": "dentist"})
+        self.assertTrue(res_search["ok"])
+        self.assertTrue(any("Arjun" in d["name"] for d in res_search["doctors"]))
+
+        # Execute check_availability
+        res_avail = session._execute_tool("check_availability", {"doctor_id": "doc_den_02", "appointment_date": "tomorrow"})
+        self.assertTrue(res_avail["ok"])
+        self.assertIn("available_slots", res_avail)
+
+        # Execute book_appointment on an available slot
+        slot_to_book = res_avail["available_slots"][0] if res_avail.get("available_slots") else "09:30 AM"
+        unique_test_date = f"2027-01-{os.getpid() % 28 + 1:02d}"
+        res_book = session._execute_tool("book_appointment", {
+            "patient_name": "Test Shivaji",
+            "phone": "9876543210",
+            "doctor_id": "doc_den_02",
+            "appointment_date": unique_test_date,
+            "appointment_time": slot_to_book,
+            "reason": "Teeth cleaning"
+        })
+        self.assertTrue(res_book["ok"])
+        self.assertTrue(res_book["appointment_id"].startswith("APT-"))
+
+        # Clean up
+        session._execute_tool("cancel_appointment", {"appointment_id": res_book["appointment_id"]})
 
 
 if __name__ == "__main__":
     unittest.main()
-

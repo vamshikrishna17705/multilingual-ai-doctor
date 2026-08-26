@@ -35,6 +35,7 @@ LANGUAGE_VOICE_MAP = {
     "kannada": os.getenv("KANNADA_VOICE_ID"),
     "marathi": os.getenv("MARATHI_VOICE_ID"),
     "malayalam": os.getenv("MALAYALAM_VOICE_ID"),
+    "bengali": os.getenv("BENGALI_VOICE_ID"),
 }
 
 DEFAULT_VOICE_ID = os.getenv("ENGLISH_VOICE_ID")
@@ -50,6 +51,7 @@ SUPPORTED_LANGUAGES = [
     "kannada",
     "marathi",
     "malayalam",
+    "bengali",
 ]
 
 
